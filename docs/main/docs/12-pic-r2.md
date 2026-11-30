@@ -1,4 +1,4 @@
-# LX PIC Controller
+# LX PIC Controller (R2)
 
 ## 0. How to read this document
 

@@ -1,0 +1,62 @@
+kind: regmap
+name: ms2d_channel_map
+title: "Rev. D: Channel Registers Map (Base 0x20/0x30/0x40/0x50)"
+width: 8
+view: [diagram, table]
+registers:
+  - offset: 0x0
+    name: "CTRL"
+    fields:
+      - {name: "PLAY", msb: 0, lsb: 0, description: "Play"}
+      - {name: "LOOP", msb: 1, lsb: 1, description: "Loop"}
+      - {name: "16BIT", msb: 2, lsb: 2, description: "16-bit samples"}
+      - {name: "IRQ", msb: 3, lsb: 3, description: "IRQ on EOF"}
+      - {name: "EXT_ENABLE", msb: 4, lsb: 4, description: "Use external RX input as channel source"}
+  - offset: 0x1
+    name: "START_0"
+    fields: [{name: "ADDR_0", msb: 7, lsb: 0, description: "Start address [7:0]"}]
+  - offset: 0x2
+    name: "START_1"
+    fields: [{name: "ADDR_1", msb: 7, lsb: 0, description: "Start address [15:8]"}]
+  - offset: 0x3
+    name: "START_2"
+    fields: [{name: "ADDR_2", msb: 7, lsb: 0, description: "Start address [23:16] (commits START)"}]
+  - offset: 0x4
+    name: "END_0"
+    fields: [{name: "ADDR_0", msb: 7, lsb: 0, description: "End address [7:0]"}]
+  - offset: 0x5
+    name: "END_1"
+    fields: [{name: "ADDR_1", msb: 7, lsb: 0, description: "End address [15:8]"}]
+  - offset: 0x6
+    name: "END_2"
+    fields: [{name: "ADDR_2", msb: 7, lsb: 0, description: "End address [23:16] (commits END)"}]
+  - offset: 0x7
+    name: "LOOP_0"
+    fields: [{name: "ADDR_0", msb: 7, lsb: 0, description: "Loop address [7:0]"}]
+  - offset: 0x8
+    name: "LOOP_1"
+    fields: [{name: "ADDR_1", msb: 7, lsb: 0, description: "Loop address [15:8]"}]
+  - offset: 0x9
+    name: "LOOP_2"
+    fields: [{name: "ADDR_2", msb: 7, lsb: 0, description: "Loop address [23:16] (commits LOOP)"}]
+  - offset: 0xA
+    name: "VOL_L"
+    fields: [{name: "VOL_L", msb: 7, lsb: 0, description: "Channel left volume (default 0xFF)"}]
+  - offset: 0xB
+    name: "VOL_R"
+    fields: [{name: "VOL_R", msb: 7, lsb: 0, description: "Channel right volume (default 0xFF)"}]
+  - offset: 0xC
+    name: "STEP_0"
+    fields: [{name: "FRAC_0", msb: 7, lsb: 0, description: "Step fraction [7:0]"}]
+  - offset: 0xD
+    name: "STEP_1"
+    fields: [{name: "FRAC_1", msb: 7, lsb: 0, description: "Step fraction [15:8]"}]
+  - offset: 0xE
+    name: "STEP_2"
+    fields: [{name: "INT", msb: 7, lsb: 0, description: "Step integer (commits STEP)"}]
+  - offset: 0xF
+    name: "STATUS"
+    fields:
+      - {name: "PLAYING", msb: 0, lsb: 0, description: "Playing"}
+      - {name: "EOF", msb: 1, lsb: 1, description: "EOF"}
+      - {name: "POS_HI", msb: 7, lsb: 4, description: "Position high nibble [39:36]"}

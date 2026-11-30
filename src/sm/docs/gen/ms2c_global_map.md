@@ -10,6 +10,10 @@
 | `0x05` | <a id="IRQ_STAT__R_"></a>**IRQ_STAT (R)** | — |
 | `0x10` | <a id="TIMER_LO"></a>**TIMER_LO** | — |
 | `0x11` | <a id="TIMER_HI"></a>**TIMER_HI** | — |
+| `0x20` | <a id="CHAMMEL_0"></a>**CHAMMEL 0** | — |
+| `0x30` | <a id="CHAMMEL_1"></a>**CHAMMEL 1** | — |
+| `0x40` | <a id="CHAMMEL_2"></a>**CHAMMEL 2** | — |
+| `0x50` | <a id="CHAMMEL_3"></a>**CHAMMEL 3** | — |
 
 **CTRL** (`0x00`)
 
@@ -62,3 +66,27 @@
 | Field | Bits | Width | Description |
 | --- | --- | --- | --- |
 | <a id="TMR_HI"></a>**TMR_HI** | [7:0] | 8 | Timer period high |
+
+**CHAMMEL 0** (`0x20`)
+
+| Field | Bits | Width | Description |
+| --- | --- | --- | --- |
+| <a id="CH0_REG0"></a>**CH0 REG0** | [7:0] | 8 | First register of channel |
+
+**CHAMMEL 1** (`0x30`)
+
+| Field | Bits | Width | Description |
+| --- | --- | --- | --- |
+| <a id="CH1_REG0"></a>**CH1 REG0** | [7:0] | 8 | First register of channel |
+
+**CHAMMEL 2** (`0x40`)
+
+| Field | Bits | Width | Description |
+| --- | --- | --- | --- |
+| <a id="CH2_REG0"></a>**CH2 REG0** | [7:0] | 8 | First register of channel |
+
+**CHAMMEL 3** (`0x50`)
+
+| Field | Bits | Width | Description |
+| --- | --- | --- | --- |
+| <a id="CH3_REG0"></a>**CH3 REG0** | [7:0] | 8 | First register of channel |

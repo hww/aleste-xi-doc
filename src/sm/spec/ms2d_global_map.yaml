@@ -1,0 +1,87 @@
+kind: regmap
+name: ms2d_global_map
+title: "Rev. D: Global & Mixer Registers Map"
+width: 8
+view: [diagram, table]
+registers:
+  - offset: "0x00"
+    name: "CTRL"
+    fields: [{name: "ENABLE", msb: 0, lsb: 0, description: "Enable MS2"}]
+  - offset: "0x01"
+    name: "STATUS"
+    fields:
+      - {name: "EOF_CH",     bits: [3,0], description: "EOF per channel (read)"}
+      - {name: "PLAYING_CH", bits: [7,4], description: "Playing per channel (read)"}
+      - {name: "CLR_EOF",    bits: [3,0], description: "Clear EOF (write)", overlay: true}
+  - offset: "0x02"
+    name: "TIMER_LO"
+    fields: [{name: "TMR_LO", msb: 7, lsb: 0, description: "Timer period low (48 kHz samples)"}]
+  - offset: "0x03"
+    name: "TIMER_HI"
+    fields: [{name: "TMR_HI", msb: 7, lsb: 0, description: "Timer period high (0 = stopped)"}]
+  - offset: "0x04"
+    name: "IRQ_CTRL"
+    fields:
+      - {name: "EOF_IRQ", msb: 0, lsb: 0, description: "EOF IRQ enable"}
+      - {name: "TMR_IRQ", msb: 1, lsb: 1, description: "Timer IRQ enable"}
+  - offset: "0x05"
+    name: "IRQ_STAT"
+    fields:
+      - {name: "EOF_PEND", msb: 0, lsb: 0, description: "EOF pending (W1C)"}
+      - {name: "TMR_PEND", msb: 1, lsb: 1, description: "Timer pending (W1C)"}
+  ## 0x06..0x0F: reserved for common/system registers
+  - offset: "0x10"
+    name: "VOL_L"
+    fields: [{name: "VOL_L", msb: 7, lsb: 0, description: "Global mixer left volume (default 0xFF)"}]
+  - offset: "0x11"
+    name: "VOL_R"
+    fields: [{name: "VOL_R", msb: 7, lsb: 0, description: "Global mixer right volume (default 0xFF)"}]
+  - offset: "0x12"
+    name: "HP_VOL_L"
+    fields: [{name: "HP_VOL_L", msb: 7, lsb: 0, description: "Headphone left volume (default 0xFF)"}]
+  - offset: "0x13"
+    name: "HP_VOL_R"
+    fields: [{name: "HP_VOL_R", msb: 7, lsb: 0, description: "Headphone right volume (default 0xFF)"}]
+  - offset: "0x14"
+    name: "EXT_GAIN_CH0"
+    fields: [{name: "EXT_GAIN_CH0", msb: 7, lsb: 0, description: "External TX gain ch0 (default 0xFF)"}]
+  - offset: "0x15"
+    name: "EXT_GAIN_CH1"
+    fields: [{name: "EXT_GAIN_CH1", msb: 7, lsb: 0, description: "External TX gain ch1 (default 0xFF)"}]
+  - offset: "0x16"
+    name: "EXT_GAIN_CH2"
+    fields: [{name: "EXT_GAIN_CH2", msb: 7, lsb: 0, description: "External TX gain ch2 (default 0xFF)"}]
+  - offset: "0x17"
+    name: "EXT_GAIN_CH3"
+    fields: [{name: "EXT_GAIN_CH3", msb: 7, lsb: 0, description: "External TX gain ch3 (default 0xFF)"}]
+  - offset: "0x18"
+    name: "FX_SEND_GAIN_CH0"
+    fields: [{name: "FX_SEND_GAIN_CH0", msb: 7, lsb: 0, description: "FX send gain ch0 (default 0x00)"}]
+  - offset: "0x19"
+    name: "FX_SEND_GAIN_CH1"
+    fields: [{name: "FX_SEND_GAIN_CH1", msb: 7, lsb: 0, description: "FX send gain ch1 (default 0x00)"}]
+  - offset: "0x1A"
+    name: "FX_SEND_GAIN_CH2"
+    fields: [{name: "FX_SEND_GAIN_CH2", msb: 7, lsb: 0, description: "FX send gain ch2 (default 0x00)"}]
+  - offset: "0x1B"
+    name: "FX_SEND_GAIN_CH3"
+    fields: [{name: "FX_SEND_GAIN_CH3", msb: 7, lsb: 0, description: "FX send gain ch3 (default 0x00)"}]
+  - offset: "0x1C"
+    name: "FX_RETURN_L"
+    fields: [{name: "FX_RETURN_L", msb: 7, lsb: 0, description: "MCU FX return left volume (default 0xFF)"}]
+  - offset: "0x1D"
+    name: "FX_RETURN_R"
+    fields: [{name: "FX_RETURN_R", msb: 7, lsb: 0, description: "MCU FX return right volume (default 0xFF)"}]
+  ## 0x1E..0x1F: mixer reserved
+  - offset: "0x20"
+    name: "CHANNEL 0"
+    fields: [{name: "CH0_BASE", msb: 7, lsb: 0, description: "Channel 0 register block (0x20..0x2F)"}]
+  - offset: "0x30"
+    name: "CHANNEL 1"
+    fields: [{name: "CH1_BASE", msb: 7, lsb: 0, description: "Channel 1 register block (0x30..0x3F)"}]
+  - offset: "0x40"
+    name: "CHANNEL 2"
+    fields: [{name: "CH2_BASE", msb: 7, lsb: 0, description: "Channel 2 register block (0x40..0x4F)"}]
+  - offset: "0x50"
+    name: "CHANNEL 3"
+    fields: [{name: "CH3_BASE", msb: 7, lsb: 0, description: "Channel 3 register block (0x50..0x5F)"}]

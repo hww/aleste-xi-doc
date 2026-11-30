@@ -51,6 +51,7 @@ The platform combines the flexibility of software with specialised hardware assi
 
 - [SM2: Magic Sound 2 (rev. A)](./docs/sm/docs/lx_ms2_rev_a.md)
 - [SM2: Magic Sound 2 (rev. C)](./docs/sm/docs/lx_ms2_rev_c.md)
+- [SM2: Magic Sound 2 (rev. C)](./docs/sm/docs/lx_ms2_rev_d.md)
 
 ### Graphics and Video
 
