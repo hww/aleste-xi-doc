@@ -41,7 +41,7 @@ The platform combines the flexibility of software with specialised hardware assi
 - [DMA](./docs/main/docs/13-dma.md) [WORK IN GPROGRESS]
   - [DMA: System DMA](./docs/main/docs/13-sysdma.md)
   - [DMA: Blitter](./docs/main/docs/13-blitter.md)
-- [ALEX: Expansion Bus](./docs/main/docs/14-alex.md)
+- [AMEB: Modular Expansion Bus](./docs/main/docs/14-ameb.md)
 - [BIOS: Driver Architecture Specification](./docs/main/docs/15-bios-spec.md)
 - [BIOS: Minimal Supervisor — example](./docs/main/docs/16-bios-example.md)
 - [TIME: Hardware System Timer (R5)](./docs/main/docs/17-systime-r5.md) [NOT IMPLEMENTED]

@@ -1,10 +1,10 @@
-# Alex — Aleste LX Expansion Bus
+# AMEB — Aleste Modular Expansion Bus
 
 ## Preliminary Hardware Architecture Specification
 
 ## 1. Design Philosophy
 
-Alex (Aleste LX eXpansion) is a modular expansion interface for the Aleste LX computer. It is a computer expansion bus, not a synthesizer or modular-synthesizer interface.
+AMEB (Aleste Modular Expansion Bus) is a modular expansion interface for the Aleste LX computer. It is a computer expansion bus, not a synthesizer or modular-synthesizer interface.
 
 The goal is a compact, inexpensive and versatile slot that avoids the drawbacks of retro slots with 50–60 contacts: large board area, fragility and 5 V only.
 
@@ -33,9 +33,9 @@ Communication and control between the host FPGA and the modules:
 - Module presence detection `DETECT_N`.
 - One more general-purpose signal, `GPIO1`.
 
-The registers are reached through I/O ports ({{ref:alex_io}}).
+The registers are reached through I/O ports ({{ref:ameb_io}}).
 
-{{auto:alex_io}}
+{{auto:ameb_io}}
 
 ### 2.2 Digital Audio Plane
 
@@ -54,15 +54,15 @@ The PCIe key between positions 11 and 12 divides the slot into two zones:
 - **Zone 1 (positions 1–11, 22 contacts):** power, management and control signals and the reserve. The analog block (positions 1–3) sits at one end, followed by digital power, I²C and control, with the SPI handshake lines next to the key.
 - **Zone 2 (positions 12–18, 14 contacts):** the fast digital path only (SPI_SCK, SPI_MOSI, SPI_MISO and audio), with signals alternating with DGND.
 
-The placement was designed by function, independently of PCIe. The placement rules are listed in {{table:slot_zones}}.
+The placement was designed by function, independently of PCIe. The placement rules are listed in {{table:ameb_slot_zones}}.
 
-{{table:slot_zones}}
+{{table:ameb_slot_zones}}
 
-{{auto:alex_pcie_edge}}
+{{auto:ameb_pcie_edge}}
 
-The contact budget is given in {{table:pin_groups}}. Three contacts (B6, A10, A11) are left in reserve; they can later become extra grounds or be used for extensions.
+The contact budget is given in {{table:ameb_pin_groups}}. Three contacts (B6, A10, A11) are left in reserve; they can later become extra grounds or be used for extensions.
 
-{{table:pin_groups}}
+{{table:ameb_pin_groups}}
 
 ### 3.1 Inserting a Foreign Module or a PCIe Card
 
@@ -100,19 +100,19 @@ Each slot has current limiting, short-circuit protection and overcurrent detecti
 
 +3.3 V is enabled in hardware only while `DETECT_N` is low. The slot is then powered up in order: first +3.3 V alone with the module held in reset, then a read of the ID EEPROM over I²C, and only after a successful check are ±12 V applied.
 
-{{auto:slot_power}}
+{{auto:ameb_slot_power}}
 
-{{auto:slot_power_seq}}
+{{auto:ameb_slot_power_seq}}
 
-`{{ref:slot_power.ID_CHECK}}` is the only state in which the module has +3.3 V but not yet ±12 V. `{{ref:slot_ctrl.EN12}}` takes effect only after the identifier has been verified. When protection trips, the slot enters `{{ref:slot_power.FAULT}}`, and the fault is cleared by writing `{{ref:slot_stat.FAULT}}`.
+`{{ref:ameb_slot_power.ID_CHECK}}` is the only state in which the module has +3.3 V but not yet ±12 V. `{{ref:ameb_slot_ctrl.EN12}}` takes effect only after the identifier has been verified. When protection trips, the slot enters `{{ref:ameb_slot_power.FAULT}}`, and the fault is cleared by writing `{{ref:ameb_slot_stat.FAULT}}`.
 
-{{auto:alex_slots}}
+{{auto:ameb_slots}}
 
 ## 5. SPI Interface
 
-Each slot has its own SPI controller with `SPI_SCK`, `SPI_MOSI`, `SPI_MISO` and `SPI_CS_N`. The physical lines are not shared between slots. The SCK divider (`{{ref:spi_ctrl.DIV}}`) and the clock mode (`{{ref:spi_ctrl.CPOL}}`, `{{ref:spi_ctrl.CPHA}}`) are set per slot. Bit order is MSB first and the word is 8 bits; wider frames are sent as several bytes.
+Each slot has its own SPI controller with `SPI_SCK`, `SPI_MOSI`, `SPI_MISO` and `SPI_CS_N`. The physical lines are not shared between slots. The SCK divider (`{{ref:ameb_spi_ctrl.DIV}}`) and the clock mode (`{{ref:ameb_spi_ctrl.CPOL}}`, `{{ref:ameb_spi_ctrl.CPHA}}`) are set per slot. Bit order is MSB first and the word is 8 bits; wider frames are sent as several bytes.
 
-{{auto:spi_mode0}}
+{{auto:ameb_spi_mode0}}
 
 ### 5.1 Architecture
 
@@ -126,7 +126,7 @@ The controller owns a {{const:FIFO_BYTES}}-byte FIFO for each direction on logic
 
 ### 5.2 Transfer Modes
 
-{{auto:alex_spi_modes}}
+{{auto:ameb_spi_modes}}
 
 Full-duplex SPI is the natural mode of the pins. On the DMA side, TX_ONLY and RX_ONLY use one stream each, and DUPLEX uses two streams carried by the same DMA channel.
 
@@ -136,37 +136,37 @@ In RX_ONLY the controller sends the byte held in `SPI_FILL` (0xFF by default) fo
 
 A packet is one or more jobs. The `FIRST` flag asserts `CS_N` before the first byte, and `LAST` releases it after the last byte. A job with neither flag continues the current packet. A short transaction is a single job with both flags.
 
-{{auto:spi_packet}}
+{{auto:ameb_spi_packet}}
 
 A typical register read from a module is two jobs: job 1 (`FIRST`, TX_ONLY) sends the command bytes, job 2 (`LAST`, RX_ONLY) receives the answer. The pause between jobs is harmless because the host owns SCK.
 
-`WAIT_DREQ` makes the job wait for `GPIO0_DREQ_N = 0` before the first byte; the pin level can be read in `{{ref:spi_status.DREQ}}`. The condition is evaluated once per job, not before every byte; a module that needs gaps inside a transfer should be served with several short jobs.
+`WAIT_DREQ` makes the job wait for `GPIO0_DREQ_N = 0` before the first byte; the pin level can be read in `{{ref:ameb_spi_status.DREQ}}`. The condition is evaluated once per job, not before every byte; a module that needs gaps inside a transfer should be served with several short jobs.
 
 ### 5.4 Job Controller
 
-{{auto:spi_job}}
+{{auto:ameb_spi_job}}
 
-If DMA cannot keep up, the controller does not lose data: it stops SCK at a byte boundary (`STALL`) and resumes when the FIFOs allow. Most SPI slaves tolerate such pauses. `{{ref:spi_status.STALL}}` tells the driver that the bus is saturated so that it can lower the clock. Modules that cannot tolerate gaps in SCK must be listed as such in their ID data and driven with a clock that leaves enough margin.
+If DMA cannot keep up, the controller does not lose data: it stops SCK at a byte boundary (`STALL`) and resumes when the FIFOs allow. Most SPI slaves tolerate such pauses. `{{ref:ameb_spi_status.STALL}}` tells the driver that the bus is saturated so that it can lower the clock. Modules that cannot tolerate gaps in SCK must be listed as such in their ID data and driven with a clock that leaves enough margin.
 
 ### 5.5 Registers
 
-{{auto:alex_spi}}
+{{auto:ameb_spi}}
 
-A job is launched by writing `{{ref:spi_cmd.START}}`; `{{ref:spi_cmd.ABORT}}` stops it and flushes both FIFOs. `{{ref:spi_status.DONE}}` is set only after the RX FIFO has been drained to memory, so the CPU can use the buffer as soon as the flag is raised. For occasional single bytes (for example configuring a DAC) the CPU can use `SPI_DATA` directly instead of DMA.
+A job is launched by writing `{{ref:ameb_spi_cmd.START}}`; `{{ref:ameb_spi_cmd.ABORT}}` stops it and flushes both FIFOs. `{{ref:ameb_spi_status.DONE}}` is set only after the RX FIFO has been drained to memory, so the CPU can use the buffer as soon as the flag is raised. For occasional single bytes (for example configuring a DAC) the CPU can use `SPI_DATA` directly instead of DMA.
 
 ## 6. I²C Interface
 
 One hardware controller performs the minimal operation set: START, STOP, byte transmit, byte receive and ACK/NACK. The CPU assembles multibyte packets. This is a deliberate compromise between FPGA area and convenience.
 
-The controller reaches the slots through a multiplexer; the slot number is set in `{{ref:i2c_ctrl.SLOT}}`. This avoids address conflicts between ID EEPROMs and keeps a hung module from blocking the others. The multiplexer is built either in the FPGA (four SDA/SCL pairs) or as an external chip; the connector pinout is the same in both cases. The speed is fixed at {{const:I2C_KHZ}} kHz.
+The controller reaches the slots through a multiplexer; the slot number is set in `{{ref:ameb_i2c_ctrl.SLOT}}`. This avoids address conflicts between ID EEPROMs and keeps a hung module from blocking the others. The multiplexer is built either in the FPGA (four SDA/SCL pairs) or as an external chip; the connector pinout is the same in both cases. The speed is fixed at {{const:I2C_KHZ}} kHz.
 
 Typical uses: ID EEPROMs, configuration memory, temperature sensors, power monitors and simple peripheral controllers.
 
-{{auto:alex_i2c}}
+{{auto:ameb_i2c}}
 
-{{auto:i2c_byte_write}}
+{{auto:ameb_i2c_byte_write}}
 
-An operation is launched by a write to the command register; the commands are described in {{ref:i2c_cmd}}. A packet starts with `{{ref:i2c_cmd.START}}` and ends with `{{ref:i2c_cmd.STOP}}`.
+An operation is launched by a write to the command register; the commands are described in {{ref:ameb_i2c_cmd}}. A packet starts with `{{ref:ameb_i2c_cmd.START}}` and ends with `{{ref:ameb_i2c_cmd.STOP}}`.
 
 ## 7. Digital Audio Interface
 
@@ -188,7 +188,7 @@ The clocks are common to all slots and the data lines are individual per slot. T
 
 A frame holds {{const:TDM_SLOTS}} time slots of {{const:SLOT_BITS}} bits, that is {{const:FRAME_BITS}} bits. The bus runs in the {{const:FS_KHZ}} kHz family only; a module that needs 44.1 kHz must convert the rate on its own side (for example with the ASRC of a codec).
 
-{{auto:tdm_frame}}
+{{auto:ameb_tdm_frame}}
 
 The frame format (DSP mode A, bit depth, channels per slot) is preliminary.
 
@@ -206,15 +206,15 @@ All frequencies come from the 48 kHz family, so no switchable oscillator is need
 
 ## 8. System Control Signals
 
-The signal set is shown in {{ref:alex_connector}}:
+The signal set is shown in {{ref:ameb_connector}}:
 
 - `PERIPH_RST_N` — independent reset of the module in each slot. There is no global `RESET_N`.
-- `INT_N` — interrupt request; its level is visible in `{{ref:slot_stat.INT}}`.
-- `DETECT_N` — physical presence; its level is visible in `{{ref:slot_stat.PRESENT}}`. The signal works before power is applied and does not depend on I²C.
+- `INT_N` — interrupt request; its level is visible in `{{ref:ameb_slot_stat.INT}}`.
+- `DETECT_N` — physical presence; its level is visible in `{{ref:ameb_slot_stat.PRESENT}}`. The signal works before power is applied and does not depend on I²C.
 - `GPIO0_DREQ_N` — the module is ready for data exchange.
 - `GPIO1` — a general-purpose line.
 
-A separate NMI is not needed in the baseline architecture. `DETECT_N` means physical presence only: readiness is determined through the management interface and recorded in `{{ref:slot_stat.READY}}`.
+A separate NMI is not needed in the baseline architecture. `DETECT_N` means physical presence only: readiness is determined through the management interface and recorded in `{{ref:ameb_slot_stat.READY}}`.
 
 ## 9. DMA Architecture
 
@@ -224,17 +224,17 @@ All SPI traffic goes through the single system DMA (SysDMA). The architecture de
 
 SysDMA has {{const:DMA_CHANNELS}} channels. Channel state lives in block RAM, so the number of channels barely affects logic. All register banks fit in 8-bit registers (for example one bit per channel in the interrupt mask registers).
 
-{{auto:alex_dma_channels}}
+{{auto:ameb_dma_channels}}
 
 An SPI channel uses the same `SRC_ADDR` and `DST_ADDR` registers as a CPU channel; the peripheral side is hard-wired and needs no address. In TX_ONLY mode only the transmit stream runs, in RX_ONLY only the receive stream, and in DUPLEX both are carried by the same channel. The transfer length comes from `SPI_LEN`, so `COUNT` is ignored for SPI channels.
 
 ### 9.2 Arbitration
 
-{{auto:dma_arb}}
+{{auto:ameb_dma_arb}}
 
 Priority is programmable per channel through the extension register.
 
-{{auto:alex_dma_ext}}
+{{auto:ameb_dma_ext}}
 
 With all masks at zero, the lowest channel number wins, so CPU copy channels outrank SPI channels. SPI tolerates this because of the stall mechanism described in section 5.4; when a driver needs the opposite, it raises the mask of the SPI channel.
 
@@ -242,7 +242,7 @@ With all masks at zero, the lowest channel number wins, so CPU copy channels out
 
 The theoretical bandwidth of the SysDMA path is {{const:BUS_PEAK_MBPS}} MB/s; a sustained {{const:BUS_SUSTAINED_MBPS}} MB/s is a planning estimate. The specification does not promise a fixed SPI speed: the controller transfers as much as the bus allows, and the driver chooses the clock. The load of a duplex slot is shown below.
 
-{{auto:spi_load}}
+{{auto:ameb_spi_load}}
 
 ### 9.4 Not a Physical Signal
 
@@ -283,7 +283,7 @@ A simple digital module stays cheap, and a sophisticated hybrid module implement
 
 ## 16. Open Items
 
-{{auto:open_items}}
+{{auto:ameb_open_items}}
 
 ---
 

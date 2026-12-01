@@ -1,4 +1,4 @@
-**Alex slot connector (PCIe x1, 36 contacts; key between positions 11 and 12)**
+**AMEB slot connector (PCIe x1, 36 contacts; key between positions 11 and 12)**
 
 | Name | Pin | Dir | Width | Group | Description |
 | --- | --- | --- | --- | --- | --- |

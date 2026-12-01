@@ -1,4 +1,4 @@
-**Alex I/O port map (draft)**
+**AMEB I/O port map (draft)**
 
 | Range | Name | Size | Access | Purpose |
 | --- | --- | --- | --- | --- |

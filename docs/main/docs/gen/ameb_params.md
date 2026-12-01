@@ -1,4 +1,4 @@
-**Alex parameters**
+**AMEB parameters**
 
 | Name | Value | Description |
 | --- | --- | --- |

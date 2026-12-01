@@ -1,10 +1,10 @@
-# Alex — Aleste LX Expansion Bus
+# AMEB — Aleste Modular Expansion Bus
 
 ## Preliminary Hardware Architecture Specification
 
 ## 1. Design Philosophy
 
-Alex (Aleste LX eXpansion) is a modular expansion interface for the Aleste LX computer. It is a computer expansion bus, not a synthesizer or modular-synthesizer interface.
+AMEB (Aleste Modular Expansion Bus) is a modular expansion interface for the Aleste LX computer. It is a computer expansion bus, not a synthesizer or modular-synthesizer interface.
 
 The goal is a compact, inexpensive and versatile slot that avoids the drawbacks of retro slots with 50–60 contacts: large board area, fragility and 5 V only.
 
@@ -33,11 +33,11 @@ Communication and control between the host FPGA and the modules:
 - Module presence detection `DETECT_N`.
 - One more general-purpose signal, `GPIO1`.
 
-The registers are reached through I/O ports ([`alex_io`](gen/alex_io.md)).
+The registers are reached through I/O ports ([`ameb_io`](gen/ameb_io.md)).
 
-![Alex I/O port map (draft)](gen/alex_io.svg)
+![AMEB I/O port map (draft)](gen/ameb_io.svg)
 
-**Table 1 — Alex I/O port map (draft)**
+**Table 1 — AMEB I/O port map (draft)**
 
 | Range | Name | Size | Access | Purpose |
 | --- | --- | --- | --- | --- |
@@ -103,7 +103,7 @@ The placement was designed by function, independently of PCIe. The placement rul
 - The +/-12 V rails are a symmetric pair, one contact each, enough for the planning current.
 
 
-![PCIe x1 — Connector's edge](gen/alex_pcie_edge.svg)
+![PCIe x1 — Connector's edge](gen/ameb_pcie_edge.svg)
 
 **Table 4 — PCIe x1 — Connector's edge**
 
@@ -223,7 +223,7 @@ Each slot has current limiting, short-circuit protection and overcurrent detecti
 
 +3.3 V is enabled in hardware only while `DETECT_N` is low. The slot is then powered up in order: first +3.3 V alone with the module held in reset, then a read of the ID EEPROM over I²C, and only after a successful check are ±12 V applied.
 
-![Slot power-up sequence](gen/slot_power.svg)
+![Slot power-up sequence](gen/ameb_slot_power.svg)
 
 **Table 7 — Slot power-up sequence**
 
@@ -253,9 +253,9 @@ Each slot has current limiting, short-circuit protection and overcurrent detecti
 | FAULT | False | clear | — |
 
 
-![Slot power-up sequence](gen/slot_power_seq.svg)
+![Slot power-up sequence](gen/ameb_slot_power_seq.svg)
 
-`[`ID_CHECK`](gen/slot_power.md#ID_CHECK)` is the only state in which the module has +3.3 V but not yet ±12 V. `[`EN12`](gen/slot_ctrl.md#EN12)` takes effect only after the identifier has been verified. When protection trips, the slot enters `[`FAULT`](gen/slot_power.md#FAULT)`, and the fault is cleared by writing `[`FAULT`](gen/slot_stat.md#FAULT)`.
+`[`ID_CHECK`](gen/ameb_slot_power.md#ID_CHECK)` is the only state in which the module has +3.3 V but not yet ±12 V. `[`EN12`](gen/ameb_slot_ctrl.md#EN12)` takes effect only after the identifier has been verified. When protection trips, the slot enters `[`FAULT`](gen/ameb_slot_power.md#FAULT)`, and the fault is cleared by writing `[`FAULT`](gen/ameb_slot_stat.md#FAULT)`.
 
 **Table 8 — Slot control registers**
 
@@ -357,9 +357,9 @@ Each slot has current limiting, short-circuit protection and overcurrent detecti
 
 ## 5. SPI Interface
 
-Each slot has its own SPI controller with `SPI_SCK`, `SPI_MOSI`, `SPI_MISO` and `SPI_CS_N`. The physical lines are not shared between slots. The SCK divider (`[`DIV`](gen/spi_ctrl.md#DIV)`) and the clock mode (`[`CPOL`](gen/spi_ctrl.md#CPOL)`, `[`CPHA`](gen/spi_ctrl.md#CPHA)`) are set per slot. Bit order is MSB first and the word is 8 bits; wider frames are sent as several bytes.
+Each slot has its own SPI controller with `SPI_SCK`, `SPI_MOSI`, `SPI_MISO` and `SPI_CS_N`. The physical lines are not shared between slots. The SCK divider (`[`DIV`](gen/ameb_spi_ctrl.md#DIV)`) and the clock mode (`[`CPOL`](gen/ameb_spi_ctrl.md#CPOL)`, `[`CPHA`](gen/ameb_spi_ctrl.md#CPHA)`) are set per slot. Bit order is MSB first and the word is 8 bits; wider frames are sent as several bytes.
 
-![SPI mode 0: one byte exchange (per slot)](gen/spi_mode0.svg)
+![SPI mode 0: one byte exchange (per slot)](gen/ameb_spi_mode0.svg)
 
 ### 5.1 Architecture
 
@@ -391,15 +391,15 @@ In RX_ONLY the controller sends the byte held in `SPI_FILL` (0xFF by default) fo
 
 A packet is one or more jobs. The `FIRST` flag asserts `CS_N` before the first byte, and `LAST` releases it after the last byte. A job with neither flag continues the current packet. A short transaction is a single job with both flags.
 
-![SPI packet made of two jobs (CS_N stays low between them)](gen/spi_packet.svg)
+![SPI packet made of two jobs (CS_N stays low between them)](gen/ameb_spi_packet.svg)
 
 A typical register read from a module is two jobs: job 1 (`FIRST`, TX_ONLY) sends the command bytes, job 2 (`LAST`, RX_ONLY) receives the answer. The pause between jobs is harmless because the host owns SCK.
 
-`WAIT_DREQ` makes the job wait for `GPIO0_DREQ_N = 0` before the first byte; the pin level can be read in `[`DREQ`](gen/spi_status.md#DREQ)`. The condition is evaluated once per job, not before every byte; a module that needs gaps inside a transfer should be served with several short jobs.
+`WAIT_DREQ` makes the job wait for `GPIO0_DREQ_N = 0` before the first byte; the pin level can be read in `[`DREQ`](gen/ameb_spi_status.md#DREQ)`. The condition is evaluated once per job, not before every byte; a module that needs gaps inside a transfer should be served with several short jobs.
 
 ### 5.4 Job Controller
 
-![SPI job controller](gen/spi_job.svg)
+![SPI job controller](gen/ameb_spi_job.svg)
 
 **Table 10 — SPI job controller**
 
@@ -433,11 +433,11 @@ A typical register read from a module is two jobs: job 1 (`FIRST`, TX_ONLY) send
 | DONE | IDLE | — | — |
 
 
-If DMA cannot keep up, the controller does not lose data: it stops SCK at a byte boundary (`STALL`) and resumes when the FIFOs allow. Most SPI slaves tolerate such pauses. `[`STALL`](gen/spi_status.md#STALL)` tells the driver that the bus is saturated so that it can lower the clock. Modules that cannot tolerate gaps in SCK must be listed as such in their ID data and driven with a clock that leaves enough margin.
+If DMA cannot keep up, the controller does not lose data: it stops SCK at a byte boundary (`STALL`) and resumes when the FIFOs allow. Most SPI slaves tolerate such pauses. `[`STALL`](gen/ameb_spi_status.md#STALL)` tells the driver that the bus is saturated so that it can lower the clock. Modules that cannot tolerate gaps in SCK must be listed as such in their ID data and driven with a clock that leaves enough margin.
 
 ### 5.5 Registers
 
-![SPI controller registers (four instances, one per slot)](gen/alex_spi.svg)
+![SPI controller registers (four instances, one per slot)](gen/ameb_spi.svg)
 
 **Table 11 — SPI controller registers (four instances, one per slot)**
 
@@ -468,7 +468,7 @@ If DMA cannot keep up, the controller does not lose data: it stops SCK at a byte
 | <a id="WAIT_DREQ"></a>**WAIT_DREQ** | [4] | 1 | wo | 0 | Wait for GPIO0_DREQ_N = 0 before the first byte |
 | <a id="LAST"></a>**LAST** | [3] | 1 | wo | 0 | Release CS_N after the last byte (packet end) |
 | <a id="FIRST"></a>**FIRST** | [2] | 1 | wo | 0 | Assert CS_N before the first byte (packet start) |
-| <a id="MODE"></a>**MODE** | [1:0] | 2 | wo | 0x0 | Transfer mode [`alex_spi_modes`](gen/alex_spi_modes.md) |
+| <a id="MODE"></a>**MODE** | [1:0] | 2 | wo | 0x0 | Transfer mode [`ameb_spi_modes`](gen/ameb_spi_modes.md) |
 
 **SPI_LEN_L** (`0x02`)
 
@@ -516,17 +516,17 @@ If DMA cannot keep up, the controller does not lose data: it stops SCK at a byte
 | <a id="RSV"></a>**RSV** | [7:0] | 8 | Reserved |
 
 
-A job is launched by writing `[`START`](gen/spi_cmd.md#START)`; `[`ABORT`](gen/spi_cmd.md#ABORT)` stops it and flushes both FIFOs. `[`DONE`](gen/spi_status.md#DONE)` is set only after the RX FIFO has been drained to memory, so the CPU can use the buffer as soon as the flag is raised. For occasional single bytes (for example configuring a DAC) the CPU can use `SPI_DATA` directly instead of DMA.
+A job is launched by writing `[`START`](gen/ameb_spi_cmd.md#START)`; `[`ABORT`](gen/ameb_spi_cmd.md#ABORT)` stops it and flushes both FIFOs. `[`DONE`](gen/ameb_spi_status.md#DONE)` is set only after the RX FIFO has been drained to memory, so the CPU can use the buffer as soon as the flag is raised. For occasional single bytes (for example configuring a DAC) the CPU can use `SPI_DATA` directly instead of DMA.
 
 ## 6. I²C Interface
 
 One hardware controller performs the minimal operation set: START, STOP, byte transmit, byte receive and ACK/NACK. The CPU assembles multibyte packets. This is a deliberate compromise between FPGA area and convenience.
 
-The controller reaches the slots through a multiplexer; the slot number is set in `[`SLOT`](gen/i2c_ctrl.md#SLOT)`. This avoids address conflicts between ID EEPROMs and keeps a hung module from blocking the others. The multiplexer is built either in the FPGA (four SDA/SCL pairs) or as an external chip; the connector pinout is the same in both cases. The speed is fixed at 100 kHz.
+The controller reaches the slots through a multiplexer; the slot number is set in `[`SLOT`](gen/ameb_i2c_ctrl.md#SLOT)`. This avoids address conflicts between ID EEPROMs and keeps a hung module from blocking the others. The multiplexer is built either in the FPGA (four SDA/SCL pairs) or as an external chip; the connector pinout is the same in both cases. The speed is fixed at 100 kHz.
 
 Typical uses: ID EEPROMs, configuration memory, temperature sensors, power monitors and simple peripheral controllers.
 
-![I2C controller registers (one controller, four-slot multiplexer)](gen/alex_i2c.svg)
+![I2C controller registers (one controller, four-slot multiplexer)](gen/ameb_i2c.svg)
 
 **Table 12 — I2C controller registers (one controller, four-slot multiplexer)**
 
@@ -573,9 +573,9 @@ Typical uses: ID EEPROMs, configuration memory, temperature sensors, power monit
 | <a id="SLOT"></a>**SLOT** | [1:0] | 2 | rw | 0x0 | Slot number for the multiplexer (0..3) |
 
 
-![I2C: START, address byte write, ACK, STOP](gen/i2c_byte_write.svg)
+![I2C: START, address byte write, ACK, STOP](gen/ameb_i2c_byte_write.svg)
 
-An operation is launched by a write to the command register; the commands are described in [`i2c_cmd`](gen/i2c_cmd.md). A packet starts with `[`START`](gen/i2c_cmd.md#START)` and ends with `[`STOP`](gen/i2c_cmd.md#STOP)`.
+An operation is launched by a write to the command register; the commands are described in [`ameb_i2c_cmd`](gen/ameb_i2c_cmd.md). A packet starts with `[`START`](gen/ameb_i2c_cmd.md#START)` and ends with `[`STOP`](gen/ameb_i2c_cmd.md#STOP)`.
 
 ## 7. Digital Audio Interface
 
@@ -597,7 +597,7 @@ The clocks are common to all slots and the data lines are individual per slot. T
 
 A frame holds 16 time slots of 32 bits, that is 512 bits. The bus runs in the 48 kHz family only; a module that needs 44.1 kHz must convert the rate on its own side (for example with the ASRC of a codec).
 
-![Audio TDM: start of a frame (16 slots x 32 bits)](gen/tdm_frame.svg)
+![Audio TDM: start of a frame (16 slots x 32 bits)](gen/ameb_tdm_frame.svg)
 
 The frame format (DSP mode A, bit depth, channels per slot) is preliminary.
 
@@ -615,15 +615,15 @@ All frequencies come from the 48 kHz family, so no switchable oscillator is need
 
 ## 8. System Control Signals
 
-The signal set is shown in [`alex_connector`](gen/alex_connector.md):
+The signal set is shown in [`ameb_connector`](gen/ameb_connector.md):
 
 - `PERIPH_RST_N` — independent reset of the module in each slot. There is no global `RESET_N`.
-- `INT_N` — interrupt request; its level is visible in `[`INT`](gen/slot_stat.md#INT)`.
-- `DETECT_N` — physical presence; its level is visible in `[`PRESENT`](gen/slot_stat.md#PRESENT)`. The signal works before power is applied and does not depend on I²C.
+- `INT_N` — interrupt request; its level is visible in `[`INT`](gen/ameb_slot_stat.md#INT)`.
+- `DETECT_N` — physical presence; its level is visible in `[`PRESENT`](gen/ameb_slot_stat.md#PRESENT)`. The signal works before power is applied and does not depend on I²C.
 - `GPIO0_DREQ_N` — the module is ready for data exchange.
 - `GPIO1` — a general-purpose line.
 
-A separate NMI is not needed in the baseline architecture. `DETECT_N` means physical presence only: readiness is determined through the management interface and recorded in `[`READY`](gen/slot_stat.md#READY)`.
+A separate NMI is not needed in the baseline architecture. `DETECT_N` means physical presence only: readiness is determined through the management interface and recorded in `[`READY`](gen/ameb_slot_stat.md#READY)`.
 
 ## 9. DMA Architecture
 
