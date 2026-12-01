@@ -99,12 +99,11 @@ is **not** routed through the synchronizer.
 Each channel has an independent 3-bit priority field, set via
 `COMMAND` with bit 7 = 1:
 
-```
+Используйте код с осторожностью.
 COMMAND = 1 ppp cccc
-          │ │   └─── channel (0..15)
-          │ └─────── priority (0..7, 7 = highest)
-          └───────── operand form (bit7 = 1)
-```
+│ │   └─── channel (0..15)
+│ └─────── priority (0..7, 7 = highest)
+└───────── operand form (bit7 = 1)
 
 When multiple channels are **eligible** (pending, enabled, and not
 already in service), the channel with the **highest priority** wins.
@@ -112,12 +111,10 @@ Ties are broken by the **lowest channel number**.
 
 Ordinary commands use bit 7 = 0:
 
-```
 COMMAND = 0 ooo cccc
-          │ │   └─── channel (0..15)
-          │ └─────── opcode (see table below)
-          └───────── command form (bit7 = 0)
-```
+│ │   └─── channel (0..15)
+│ └─────── opcode (see table below)
+└───────── command form (bit7 = 0)
 
 {{auto:pic_command_ops_v2}}
 
@@ -213,15 +210,19 @@ The `VECTOR` register holds the base vector for IM 2 mode. Reset value is
 `0xFF` (RST 38h).
 
 **✎ By design (RTL):** `vector` is a single 8-bit register, reset
-`0xFF` (RST 38h), written by supervisor mode only.
+`0xFF` (RST 38h), written by supervisor mode only. It is output on
+`vector_o`, which the system places on the data bus during the
+interrupt acknowledge cycle (`M1` with `IORQ`): in IM 2 it is the low
+byte of the table address, in IM 0 the instruction (`0xFF` = RST 38h).
+In IM 1 it is ignored. The kernel then dispatches with `CLAIM`.
 
 > **⚠ Spec:** an earlier RTL revision generated `int_vec_o = VECTOR +
 > 2 * top_priority_line` in hardware. The current `LX PIC Controller`
 > contract is that **the PIC does not generate the vector
-> automatically**: the CPU reads `PENDING`/`REPEAT` (and `VECTOR`) and
-> the kernel dispatches. If a platform still needs the hardware
-> auto-vector, it must be re-added as an explicit, documented extension
-> (`int_vec_o`), not assumed.
+> automatically**: `vector_o` is always `VECTOR`, whatever line is
+> requesting, and the kernel dispatches with `CLAIM`. If a platform
+> still needs a per-line hardware vector, it must be re-added as an
+> explicit, documented extension, not assumed.
 
 ---
 
