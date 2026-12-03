@@ -1,5 +1,8 @@
 # LX MMU: Native and Legacy Memory Management
 
+> [!IMPORTANT]
+> More info about memory layout explained in the documnent [GPU Memory](../../gpu/docs/04_memory.md)
+
 ## 0. How to read this document
 
 This document describes the memory management unit of Aleste LX: the

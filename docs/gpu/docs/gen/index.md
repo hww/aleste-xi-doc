@@ -48,6 +48,9 @@
 ## memmap
 
 - [Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})](memory_map.md) — `memory_map`
+- [Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})](memory_map_mister.md) — `memory_map_mister`
+- [Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})](memory_map_slot3.md) — `memory_map_slot3`
+- [SDRAM Internal Banks Mapping (BA[1:0] = addr[17:16], 4 Banks x 4 MB)](sdram_internal_banks.md) — `sdram_internal_banks`
 - [Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0}); 64 KB per page](v2_memory_map.md) — `v2_memory_map`
 
 ## timing

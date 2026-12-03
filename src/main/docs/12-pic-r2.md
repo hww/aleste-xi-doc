@@ -99,11 +99,13 @@ is **not** routed through the synchronizer.
 Each channel has an independent 3-bit priority field, set via
 `COMMAND` with bit 7 = 1:
 
+```
 Используйте код с осторожностью.
 COMMAND = 1 ppp cccc
 │ │   └─── channel (0..15)
 │ └─────── priority (0..7, 7 = highest)
 └───────── operand form (bit7 = 1)
+```
 
 When multiple channels are **eligible** (pending, enabled, and not
 already in service), the channel with the **highest priority** wins.
@@ -111,10 +113,12 @@ Ties are broken by the **lowest channel number**.
 
 Ordinary commands use bit 7 = 0:
 
+```
 COMMAND = 0 ooo cccc
 │ │   └─── channel (0..15)
 │ └─────── opcode (see table below)
 └───────── command form (bit7 = 0)
+```
 
 {{auto:pic_command_ops_v2}}
 

@@ -1,0 +1,63 @@
+kind: memmap
+name: memory_map
+output: [svg, md] 
+title: "Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})"
+width: 24
+regions:
+  - {name: "PAGE 0x00",  start: 0x000000, end: 0x00FFFF, access: rw, purpose: "Page 0 (64 KB)"}
+  - {name: "...",        start: 0x010000, end: 0xFEFFFF, access: rw, purpose: "Pages 1..254 (each 64 KB)"}
+  - {name: "PAGE 0xFF",  start: 0xFF0000, end: 0xFFFFFF, access: rw, purpose: "Page 255 (last 64 KB)"}
+notes:
+  - "In RTL addr24 = {page[7:0], word[14:0], 1'b0}. Address space is 16 MB, divided into 256 pages of 64 KB each."
+---
+kind: memmap
+name: memory_map_mister
+output: [svg, md] 
+title: "Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})"
+width: 24
+regions:
+  - {name: "SLOT 0",  start: 0x000000, end: 0x3FFFFF, access: rw, purpose: "Legacy (CPC/520EX) RAM. mmu_legacy maps the CPC RAM and its expansion banks here."}
+  - {name: "SLOT 1",  start: 0x400000, end: 0x7FFFFF, access: rw, purpose: "Legacy ROMs. The loader puts AL512.BIN (the 520EX ROM) at 400000; the lower ROM is its page 0."}
+  - {name: "SLOT 2",  start: 0x800000, end: 0xBFFFFF, access: rw, purpose: "Tape image. The OSD loads CDT/TZX files at 800000, up to 4 MB."}
+  - {name: "SLOT 3",  start: 0xC00000, end: 0xFFFFFF, access: rw, purpose: "Native (LX) memory, see below."}
+notes:
+  - "In RTL addr24 = {page[7:0], word[14:0], 1'b0}. Address space is 16 MB, divided into 256 pages of 64 KB each."
+---
+kind: memmap
+name: memory_map_slot3
+title: "Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})"
+width: 24
+regions:
+  - {name: "BANKS 0x00 - 0x03",  start: 0xC00000, end: 0xC0FFFF, access: rw, purpose: "LX.ROM (BIOS image, loaded by the OSD)"}
+  - {name: "BANKS 0x04 - 0x0F",  start: 0xC10000, end: 0xC3FFFF, access: rw, purpose: "Free RAM (192 KB)"}
+  - {name: "BANKS 0x10 - 0x11",  start: 0xC40000, end: 0xC47FFF, access: rw, purpose: "Text and 16k1b video memory. The track buffer of fat_load sits briefly in bank 11h."}
+  - {name: "BANKS 0x12 - 0x1F",  start: 0xC48000, end: 0xC7FFFF, access: rw, purpose: "Free RAM (224 KB)"}
+  - {name: "BANKS 0x20 - 0x22",  start: 0xC80000, end: 0xC8BFFF, access: rw, purpose: "LX-DOS (LXDOS.SYS), with its stack at C000h"}
+  - {name: "BANK 0x23",          start: 0xC8C000, end: 0xC8FFFF, access: rw, purpose: "Free RAM (16 KB)"}
+  - {name: "BANKS 0x24 - 0x26",  start: 0xC90000, end: 0xC9BFFF, access: rw, purpose: "The running .COM program (TPA 0000–BEFF)"}
+  - {name: "BANKS 0x27 - 0xFB",  start: 0xC9C000, end: 0xFEFFFF, access: rw, purpose: "Free RAM (3408 KB)"}
+  - {name: "BANKS 0xFC - 0xFD",  start: 0xFF0000, end: 0xFF07FF, access: rw, purpose: "MMIO: PIC, palette, CRTC, GPU, DMA, MS2, keyboard, FDC…"}
+  - {name: "BANKS 0xFC - 0xFF",  start: 0xFF0800, end: 0xFFFFFF, access: rw, purpose: "Free RAM (62 KB, upper part of page 0xFF above MMIO)"}
+notes:
+  - "The MMIO range is decoded on the bus and never reaches the SDRAM. In legacy mode, I/O also goes to FF0000 + port. Everything else in slot 3 is free RAM, for example for GPU surfaces, MS2 samples or a future RAM disk."
+---
+kind: memmap
+name: sdram_internal_banks
+title: "SDRAM Internal Banks Mapping (BA[1:0] = addr[17:16], 4 Banks x 4 MB)"
+output: [svg, md]
+width: 24
+regions:
+  - {name: "SDRAM BANK 0 (BA=0)", start: 0x000000, end: 0x00FFFF, access: rw, purpose: "Page 0x00 (64 KB) — Physical SDRAM Bank 0"}
+  - {name: "SDRAM BANK 1 (BA=1)", start: 0x010000, end: 0x01FFFF, access: rw, purpose: "Page 0x01 (64 KB) — Physical SDRAM Bank 1"}
+  - {name: "SDRAM BANK 2 (BA=2)", start: 0x020000, end: 0x02FFFF, access: rw, purpose: "Page 0x02 (64 KB) — Physical SDRAM Bank 2"}
+  - {name: "SDRAM BANK 3 (BA=3)", start: 0x030000, end: 0x03FFFF, access: rw, purpose: "Page 0x03 (64 KB) — Physical SDRAM Bank 3"}
+  - {name: "...",                 start: 0x040000, end: 0xFBFFFF, access: rw, purpose: "Repeats every 256 KB (0x040000): BA = (addr >> 16) & 3"}
+  - {name: "SDRAM BANK 0 (BA=0)", start: 0xFC0000, end: 0xFCFFFF, access: rw, purpose: "Page 0xFC (64 KB) — Physical SDRAM Bank 0"}
+  - {name: "SDRAM BANK 1 (BA=1)", start: 0xFD0000, end: 0xFDFFFF, access: rw, purpose: "Page 0xFD (64 KB) — Physical SDRAM Bank 1"}
+  - {name: "SDRAM BANK 2 (BA=2)", start: 0xFE0000, end: 0xFEFFFF, access: rw, purpose: "Page 0xFE (64 KB) — Physical SDRAM Bank 2"}
+  - {name: "SDRAM BANK 3 (BA=3)", start: 0xFF0000, end: 0xFFFFFF, access: rw, purpose: "Page 0xFF (64 KB) — Physical SDRAM Bank 3"}
+notes:
+  - "BA[1:0] = addr[17:16] (low 2 bits of the 64 KB page)."
+  - "ROW[12:0] = {1'b0, addr[23:18], addr[15:10]} (1 KB per open row)."
+  - "COL[8:0] = addr[9:1] (addr[0] selects byte)."
+  - "Consecutive 64 KB pages reside in different physical SDRAM banks, allowing simultaneous open rows without PRECHARGE/ACTIVE penalties."

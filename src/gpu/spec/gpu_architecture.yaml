@@ -103,17 +103,7 @@ entries:
   - {value: 6, name: "RESERVED", description: "Reserved, writes forbidden"}
   - {value: 7, name: "RESERVED", description: "Reserved, writes forbidden"}
 ---
-kind: memmap
-name: memory_map
-title: "Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})"
-width: 24
-regions:
-  - {name: "PAGE 0x00",  start: 0x000000, end: 0x00FFFF, access: rw, purpose: "Page 0 (64 KB)"}
-  - {name: "...",        start: 0x010000, end: 0xFEFFFF, access: rw, purpose: "Pages 1..254 (each 64 KB)"}
-  - {name: "PAGE 0xFF",  start: 0xFF0000, end: 0xFFFFFF, access: rw, purpose: "Page 255 (last 64 KB)"}
-notes:
-  - "In RTL addr24 = {page[7:0], word[14:0], 1'b0}. Address space is 16 MB, divided into 256 pages of 64 KB each."
----
+
 # 32-bit microinstruction. Four formats selected by (J, I).
 # Layout matches RTL: dst_code [28:23], WRITE [22], COND [21:18], F [17],
 # OP [16:12], SRC [11:6] (reg-reg) / SX [11] + IMM11 [10:0] (reg-imm11) /

@@ -1,5 +1,8 @@
 # LX MMU API (planned)
 
+> [!IMPORTANT]
+> More info about memory layout explained in the documnent [GPU Memory](../../gpu/docs/04_memory.md)
+
 ## 1. Purpose
 
 `mmu_api.asm` is a planned library that provides a unified interface to

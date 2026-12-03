@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="852.1" height="642" viewBox="0 0 852.1 642">
+<defs>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<rect width="6" height="6" fill="#FFFFFF"/><line x1="0" y1="0" x2="0" y2="6" stroke="#B0B0B0" stroke-width="2"/></pattern>
+<pattern id="xpat" width="8" height="8" patternUnits="userSpaceOnUse">
+<rect width="8" height="8" fill="#FFFFFF"/><path d="M0 0L8 8M8 0L0 8" stroke="#C07070" stroke-width="1"/></pattern>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+<path d="M0 0L10 5L0 10z" fill="#000000"/></marker>
+</defs>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.m{font-family:ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace}</style>
+<rect width="852.1" height="642" fill="#FFFFFF"/>
+<text x="32" y="38" font-size="22" font-weight="700" fill="#000000">SDRAM Internal Banks Mapping (BA[1:0] = addr[17:16], 4 Banks x 4 MB)</text>
+<text x="32" y="62" font-size="14" fill="#555555">24-bit address space</text>
+<rect x="103.6" y="96" width="340" height="58" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="273.6" y="121.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">SDRAM BANK 3 (BA=3)</text>
+<text x="273.6" y="137" font-size="11" text-anchor="middle" fill="#555555">Page 0xFF (64 KB) — Physical SDRAM Bank 3</text>
+<text x="455.6" y="129" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
+<text x="95.6" y="107" font-size="12" text-anchor="end" fill="#000000" class="m">0xFFFFFF</text>
+<text x="95.6" y="151" font-size="12" text-anchor="end" fill="#000000" class="m">0xFF0000</text>
+<rect x="103.6" y="154" width="340" height="58" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="273.6" y="179.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">SDRAM BANK 2 (BA=2)</text>
+<text x="273.6" y="195" font-size="11" text-anchor="middle" fill="#555555">Page 0xFE (64 KB) — Physical SDRAM Bank 2</text>
+<text x="455.6" y="187" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
+<text x="95.6" y="165" font-size="12" text-anchor="end" fill="#000000" class="m">0xFEFFFF</text>
+<text x="95.6" y="209" font-size="12" text-anchor="end" fill="#000000" class="m">0xFE0000</text>
+<rect x="103.6" y="212" width="340" height="58" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="273.6" y="237.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">SDRAM BANK 1 (BA=1)</text>
+<text x="273.6" y="253" font-size="11" text-anchor="middle" fill="#555555">Page 0xFD (64 KB) — Physical SDRAM Bank 1</text>
+<text x="455.6" y="245" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
+<text x="95.6" y="223" font-size="12" text-anchor="end" fill="#000000" class="m">0xFDFFFF</text>
+<text x="95.6" y="267" font-size="12" text-anchor="end" fill="#000000" class="m">0xFD0000</text>
+<rect x="103.6" y="270" width="340" height="58" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="273.6" y="295.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">SDRAM BANK 0 (BA=0)</text>
+<text x="273.6" y="311" font-size="11" text-anchor="middle" fill="#555555">Page 0xFC (64 KB) — Physical SDRAM Bank 0</text>
+<text x="455.6" y="303" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
+<text x="95.6" y="281" font-size="12" text-anchor="end" fill="#000000" class="m">0xFCFFFF</text>
+<text x="95.6" y="325" font-size="12" text-anchor="end" fill="#000000" class="m">0xFC0000</text>
+<rect x="103.6" y="328" width="340" height="58" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="273.6" y="353.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">...</text>
+<text x="273.6" y="369" font-size="11" text-anchor="middle" fill="#555555">Repeats every 256 KB (0x040000): BA = (addr &gt;&gt; 16) &amp; 3</text>
+<text x="455.6" y="361" font-size="11" text-anchor="start" fill="#555555">rw · 15872 KiB</text>
+<text x="95.6" y="339" font-size="12" text-anchor="end" fill="#000000" class="m">0xFBFFFF</text>
+<text x="95.6" y="383" font-size="12" text-anchor="end" fill="#000000" class="m">0x040000</text>
+<rect x="103.6" y="386" width="340" height="58" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="273.6" y="411.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">SDRAM BANK 3 (BA=3)</text>
+<text x="273.6" y="427" font-size="11" text-anchor="middle" fill="#555555">Page 0x03 (64 KB) — Physical SDRAM Bank 3</text>
+<text x="455.6" y="419" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
+<text x="95.6" y="397" font-size="12" text-anchor="end" fill="#000000" class="m">0x03FFFF</text>
+<text x="95.6" y="441" font-size="12" text-anchor="end" fill="#000000" class="m">0x030000</text>
+<rect x="103.6" y="444" width="340" height="58" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="273.6" y="469.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">SDRAM BANK 2 (BA=2)</text>
+<text x="273.6" y="485" font-size="11" text-anchor="middle" fill="#555555">Page 0x02 (64 KB) — Physical SDRAM Bank 2</text>
+<text x="455.6" y="477" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
+<text x="95.6" y="455" font-size="12" text-anchor="end" fill="#000000" class="m">0x02FFFF</text>
+<text x="95.6" y="499" font-size="12" text-anchor="end" fill="#000000" class="m">0x020000</text>
+<rect x="103.6" y="502" width="340" height="58" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="273.6" y="527.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">SDRAM BANK 1 (BA=1)</text>
+<text x="273.6" y="543" font-size="11" text-anchor="middle" fill="#555555">Page 0x01 (64 KB) — Physical SDRAM Bank 1</text>
+<text x="455.6" y="535" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
+<text x="95.6" y="513" font-size="12" text-anchor="end" fill="#000000" class="m">0x01FFFF</text>
+<text x="95.6" y="557" font-size="12" text-anchor="end" fill="#000000" class="m">0x010000</text>
+<rect x="103.6" y="560" width="340" height="58" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="273.6" y="585.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">SDRAM BANK 0 (BA=0)</text>
+<text x="273.6" y="601" font-size="11" text-anchor="middle" fill="#555555">Page 0x00 (64 KB) — Physical SDRAM Bank 0</text>
+<text x="455.6" y="593" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
+<text x="95.6" y="571" font-size="12" text-anchor="end" fill="#000000" class="m">0x00FFFF</text>
+<text x="95.6" y="615" font-size="12" text-anchor="end" fill="#000000" class="m">0x000000</text>
+</svg>
