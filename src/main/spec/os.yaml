@@ -22,13 +22,13 @@ regions:
   - {name: AUDIO2,          start: 0xF90000, end: 0xF9FFFF, access: rw, purpose: "Mod player buffer",                group: b}
 
   # --- Основные видеобуферы (FA = Банк 2, FB = Банк 3) ---
-  - {name: VIDEO1,          start: 0xFA0000, end: 0xFAFFFF, access: rw, purpose: "(C) Video buffer",                     group: c}
-  - {name: VIDEO2,          start: 0xFB0000, end: 0xFBFFFF, access: rw, purpose: "(D) Video buffer",                     group: d}
+  - {name: VIDEO1,          start: 0xFA0000, end: 0xFAFFFF, access: rw, purpose: "Video buffer",                     group: c}
+  - {name: VIDEO2,          start: 0xFB0000, end: 0xFBFFFF, access: rw, purpose: "Video buffer",                     group: d}
 
   # --- Ядро и видеотаблицы (FC = Банк 0 для CPU, FD = Банк 1 для источника GPU) ---
-  - {name: KERNEL,          start: 0xFC0000, end: 0xFCFFFF, access: rw, purpose: "(A) ISR, Scheduler, Drivers",          group: a}
-  - {name: VIDEO_TABLES,    start: 0xFD0000, end: 0xFDFFFF, access: rw, purpose: "(B) Fonts, Text buffer, Sprites table", group: b}
-  - {name: VIDEO_AUX3,      start: 0xFE0000, end: 0xFEFFFF, access: rw, purpose: "(C) Better use only for video",        group: c}
+  - {name: KERNEL,          start: 0xFC0000, end: 0xFCFFFF, access: rw, purpose: "ISR, Scheduler, Drivers",          group: a}
+  - {name: VIDEO_TABLES,    start: 0xFD0000, end: 0xFDFFFF, access: rw, purpose: "Fonts, Text buffer, Sprites table", group: b}
+  - {name: VIDEO_AUX3,      start: 0xFE0000, end: 0xFEFFFF, access: rw, purpose: "Better use only for video",        group: c}
 notes:
   - "Color indicates the physical SDRAM internal bank: BA[1:0] = PAGE[1:0] = addr[17:16]."
   - "The MMIO range is decoded on the bus and never reaches the SDRAM. In legacy mode, I/O also goes to FF0000 + port. Everything else in slot 3 is free RAM, for example for GPU surfaces, MS2 samples or a future RAM disk."
