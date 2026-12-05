@@ -1,6 +1,6 @@
 # LX MMU: Native and Legacy Memory Management
 
-> [!IMPORTANT]
+> 
 > More info about memory layout explained in the document [GPU Memory](../../gpu/docs/04_memory.md)
 
 ## 0. How to read this document

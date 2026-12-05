@@ -11,7 +11,7 @@ Use this decorations for text blocks
 > 
 > A warning text.
 
-> [!IMPORTANT]
+> 
 >
 > Important text
 

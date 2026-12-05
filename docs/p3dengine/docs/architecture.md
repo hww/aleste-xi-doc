@@ -1,6 +1,6 @@
 # Архитектура библиотеки 2D/Псевдо-3D графического движка: Z80 + Software GPU (редакция 5)
 
-> [!IMPORTANT]
+> 
 > More info about memory layout explained in the documnent [GPU Memory](../../gpu/docs/04_memory.md)
 
 ## 1. Назначение и границы
