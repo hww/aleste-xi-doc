@@ -2,10 +2,10 @@
 
 We have updated the driver specification to version 1.3 and established the following architectural rules:
 
-• Page 0 — permanently mapped area: kernel, interrupt vectors, resident code, and public driver entry points.
-• Page 1 — temporarily mapped overlay for private driver code.
-• Page 2 — temporarily mapped area for driver data and workspace. Each driver uses it as needed.
-• Page 3 — system area: driver parameters and state, VTable, and supervisor stack. The active supervisor stack must always remain mapped.
+- Page 0 — permanently mapped area: kernel, interrupt vectors, resident code, and public driver entry points.
+- Page 1 — temporarily mapped overlay for private driver code.
+- Page 2 — temporarily mapped area for driver data and workspace. Each driver uses it as needed.
+- Page 3 — system area: driver parameters and state, VTable, and supervisor stack. The active supervisor stack must always remain mapped.
 
 A driver may consist of resident and private parts, or reside entirely in resident memory. All public methods and all VTable entry points are located in the resident part. The VTable never contains direct jumps into overlay code.
 
