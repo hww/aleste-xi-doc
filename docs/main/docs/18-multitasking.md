@@ -1,11 +1,18 @@
+# Multitasking
+
 We have updated the driver specification to version 1.3 and established the following architectural rules:
+
 • Page 0 — permanently mapped area: kernel, interrupt vectors, resident code, and public driver entry points.
 • Page 1 — temporarily mapped overlay for private driver code.
 • Page 2 — temporarily mapped area for driver data and workspace. Each driver uses it as needed.
 • Page 3 — system area: driver parameters and state, VTable, and supervisor stack. The active supervisor stack must always remain mapped.
+
 A driver may consist of resident and private parts, or reside entirely in resident memory. All public methods and all VTable entry points are located in the resident part. The VTable never contains direct jumps into overlay code.
+
 When temporarily modifying Page 1 or Page 2, a driver is responsible for saving the previous mapping and restoring it before returning. Only the pages that are actually modified are saved. This ensures proper call nesting between drivers.
-ensure_memory_context is intended for a different layer: configuring the full memory context when transitioning between the kernel and user environments. It is not used for temporary page switching within a driver call chain.
+
+The method `ensure_memory_context` is intended for a different layer: configuring the full memory context when transitioning between the kernel and user environments. It is not used for temporary page switching within a driver call chain.
+
 Thus, the architecture for driver placement and interaction is defined. The placement of LX-DOS, inter-component call organization, and interaction with ISRs belong to the next layer of the system architecture and must be addressed separately.
 asm
 
