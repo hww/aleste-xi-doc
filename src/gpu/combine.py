@@ -45,7 +45,7 @@ def main():
             dirs[:] = [d for d in dirs if d != "gen"]
 
             for file in files:
-                if not file.endswith((".yaml")):
+                if not file.endswith((".yaml", ".md")):
                     continue
 
                 full_path = os.path.join(root, file)

@@ -44,7 +44,10 @@ The platform combines the flexibility of software with specialised hardware assi
 - [BIOS: Driver Architecture Specification](./docs/main/docs/15-bios-spec.md)
 - [BIOS: Minimal Supervisor — example](./docs/main/docs/16-bios-example.md)
 - [TIME: Hardware System Timer](./docs/main/docs/17-systime-r6.md)
-- [OS: Multitasking](./docs/main/docs/18-multitasking.md) [NOT IMPLEMENTED]
+- [OS: Multitasking](./docs/main/docs/18-multitasking.md) `[NOT IMPLEMENTED]`
+- P3D Engine `[NOT IMPLEMENTED]`
+  - [GFX: P3D Engine](./docs/p3de/index.md)
+  - [GFX: P3D Engine](./docs/p3de/index.ru.md)  
 
 ### Magic Sound 2
 
