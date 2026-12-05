@@ -888,7 +888,7 @@ _audio_ay8910_stop_all:
 
 ![C-Banks Kernel Layout](gen/os_cbanks_kernel.svg)
 
-
+---
 
 > ****Bugs fixed in 1.2**** (they were in the earlier template):
 > - The register-write helper added the **value** instead of the register number to the shadow base address, because `C` was reused. `ay_write_reg` takes both as explicit arguments.

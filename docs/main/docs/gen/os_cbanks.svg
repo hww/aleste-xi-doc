@@ -23,45 +23,45 @@
 <text x="455.6" y="187" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="165" font-size="12" text-anchor="end" fill="#000000" class="m">0xFDFFFF</text>
 <text x="95.6" y="209" font-size="12" text-anchor="end" fill="#000000" class="m">0xFD0000</text>
-<rect x="103.6" y="212" width="340" height="58" fill="#F6F3DC" stroke="#000000" stroke-width="1.5"/>
+<rect x="103.6" y="212" width="340" height="58" fill="#DCE8F6" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="237.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">KERNEL</text>
 <text x="273.6" y="253" font-size="11" text-anchor="middle" fill="#555555">(A) ISR, Scheduler, Drivers</text>
 <text x="455.6" y="245" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="223" font-size="12" text-anchor="end" fill="#000000" class="m">0xFCFFFF</text>
 <text x="95.6" y="267" font-size="12" text-anchor="end" fill="#000000" class="m">0xFC0000</text>
-<rect x="103.6" y="270" width="340" height="58" fill="#EBDCF6" stroke="#000000" stroke-width="1.5"/>
+<rect x="103.6" y="270" width="340" height="58" fill="#F6E8DC" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="295.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">VIDEO2</text>
 <text x="273.6" y="311" font-size="11" text-anchor="middle" fill="#555555">(D) Video buffer</text>
 <text x="455.6" y="303" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="281" font-size="12" text-anchor="end" fill="#000000" class="m">0xFBFFFF</text>
 <text x="95.6" y="325" font-size="12" text-anchor="end" fill="#000000" class="m">0xFB0000</text>
-<rect x="103.6" y="328" width="340" height="58" fill="#EBDCF6" stroke="#000000" stroke-width="1.5"/>
+<rect x="103.6" y="328" width="340" height="58" fill="#E6F2DC" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="353.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">VIDEO1</text>
 <text x="273.6" y="369" font-size="11" text-anchor="middle" fill="#555555">(C) Video buffer</text>
 <text x="455.6" y="361" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="339" font-size="12" text-anchor="end" fill="#000000" class="m">0xFAFFFF</text>
 <text x="95.6" y="383" font-size="12" text-anchor="end" fill="#000000" class="m">0xFA0000</text>
-<rect x="103.6" y="386" width="340" height="58" fill="#F6E8DC" stroke="#000000" stroke-width="1.5"/>
+<rect x="103.6" y="386" width="340" height="58" fill="#EBDCF6" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="411.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">AUDIO2</text>
-<text x="273.6" y="427" font-size="11" text-anchor="middle" fill="#555555">(B) Mod player buffer</text>
+<text x="273.6" y="427" font-size="11" text-anchor="middle" fill="#555555">Mod player buffer</text>
 <text x="455.6" y="419" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="397" font-size="12" text-anchor="end" fill="#000000" class="m">0xF9FFFF</text>
 <text x="95.6" y="441" font-size="12" text-anchor="end" fill="#000000" class="m">0xF90000</text>
-<rect x="103.6" y="444" width="340" height="58" fill="#F6E8DC" stroke="#000000" stroke-width="1.5"/>
+<rect x="103.6" y="444" width="340" height="58" fill="#DCE8F6" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="469.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">AUDIO1</text>
-<text x="273.6" y="485" font-size="11" text-anchor="middle" fill="#555555">(A) Mod player buffer</text>
+<text x="273.6" y="485" font-size="11" text-anchor="middle" fill="#555555">Mod player buffer</text>
 <text x="455.6" y="477" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="455" font-size="12" text-anchor="end" fill="#000000" class="m">0xF8FFFF</text>
 <text x="95.6" y="499" font-size="12" text-anchor="end" fill="#000000" class="m">0xF80000</text>
-<rect x="103.6" y="502" width="340" height="58" fill="#E6F2DC" stroke="#000000" stroke-width="1.5"/>
+<rect x="103.6" y="502" width="340" height="58" fill="#F6E8DC" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="527.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">VIDEO_AUX2</text>
-<text x="273.6" y="543" font-size="11" text-anchor="middle" fill="#555555">(D) Better use only for video</text>
+<text x="273.6" y="543" font-size="11" text-anchor="middle" fill="#555555">Better use only for video</text>
 <text x="455.6" y="535" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="513" font-size="12" text-anchor="end" fill="#000000" class="m">0xF7FFFF</text>
 <text x="95.6" y="557" font-size="12" text-anchor="end" fill="#000000" class="m">0xF70000</text>
 <rect x="103.6" y="560" width="340" height="58" fill="#E6F2DC" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="585.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">VIDEO_AUX1</text>
-<text x="273.6" y="601" font-size="11" text-anchor="middle" fill="#555555">(C) Better use only for video</text>
+<text x="273.6" y="601" font-size="11" text-anchor="middle" fill="#555555">Better use only for video</text>
 <text x="455.6" y="593" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="571" font-size="12" text-anchor="end" fill="#000000" class="m">0xF6FFFF</text>
 <text x="95.6" y="615" font-size="12" text-anchor="end" fill="#000000" class="m">0xF60000</text>
@@ -69,9 +69,9 @@
 <text x="273.6" y="639" font-size="11" text-anchor="middle" fill="#888888">unmapped</text>
 <text x="95.6" y="629" font-size="12" text-anchor="end" fill="#000000" class="m">0xF5FFFF</text>
 <text x="95.6" y="649" font-size="12" text-anchor="end" fill="#000000" class="m">0xF50000</text>
-<rect x="103.6" y="652" width="340" height="58" fill="#E6F2DC" stroke="#000000" stroke-width="1.5"/>
+<rect x="103.6" y="652" width="340" height="58" fill="#DCE8F6" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="677.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">USER_SPACE</text>
-<text x="273.6" y="693" font-size="11" text-anchor="middle" fill="#555555">(B) User program runs here</text>
+<text x="273.6" y="693" font-size="11" text-anchor="middle" fill="#555555">User program runs here</text>
 <text x="455.6" y="685" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="663" font-size="12" text-anchor="end" fill="#000000" class="m">0xF4FFFF</text>
 <text x="95.6" y="707" font-size="12" text-anchor="end" fill="#000000" class="m">0xF40000</text>
@@ -79,9 +79,9 @@
 <text x="273.6" y="731" font-size="11" text-anchor="middle" fill="#888888">unmapped</text>
 <text x="95.6" y="721" font-size="12" text-anchor="end" fill="#000000" class="m">0xF3FFFF</text>
 <text x="95.6" y="741" font-size="12" text-anchor="end" fill="#000000" class="m">0xF10000</text>
-<rect x="103.6" y="744" width="340" height="58" fill="#E6F2DC" stroke="#000000" stroke-width="1.5"/>
+<rect x="103.6" y="744" width="340" height="58" fill="#DCE8F6" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="769.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">LX_DOS</text>
-<text x="273.6" y="785" font-size="11" text-anchor="middle" fill="#555555">(A) LX dos shell runs here</text>
+<text x="273.6" y="785" font-size="11" text-anchor="middle" fill="#555555">LX dos shell runs here</text>
 <text x="455.6" y="777" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="755" font-size="12" text-anchor="end" fill="#000000" class="m">0xF0FFFF</text>
 <text x="95.6" y="799" font-size="12" text-anchor="end" fill="#000000" class="m">0xF00000</text>
@@ -91,7 +91,7 @@
 <text x="95.6" y="833" font-size="12" text-anchor="end" fill="#000000" class="m">0xED0000</text>
 <rect x="103.6" y="836" width="340" height="58" fill="#DCE8F6" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="861.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">DRIVER_OVERLAYS</text>
-<text x="273.6" y="877" font-size="11" text-anchor="middle" fill="#555555">(A) Driver Overlays</text>
+<text x="273.6" y="877" font-size="11" text-anchor="middle" fill="#555555">Driver Overlays</text>
 <text x="455.6" y="869" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="847" font-size="12" text-anchor="end" fill="#000000" class="m">0xECFFFF</text>
 <text x="95.6" y="891" font-size="12" text-anchor="end" fill="#000000" class="m">0xEC0000</text>
