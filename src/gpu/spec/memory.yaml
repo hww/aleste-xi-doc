@@ -25,28 +25,40 @@ notes:
 ---
 kind: memmap
 name: memory_map_slot3
-title: "Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})"
+title: "C-Banks Layout (Fixed)"
 width: 24
+output: [svg] 
 regions:
-  - {name: "(a) BANKS 0x00 - 0x03",  start: 0xC00000, end: 0xC0FFFF, access: rw, purpose: "LX.ROM (BIOS image, loaded by the OSD)"}
-  - {name: "(b) BANKS 0x04 - 0x07",  start: 0xC10000, end: 0xC1FFFF, access: rw, purpose: "Free RAM (64 KB)"}
-  - {name: "(c) BANKS 0x08 - 0x0B",  start: 0xC20000, end: 0xC2FFFF, access: rw, purpose: "Free RAM (64 KB)"}
-  - {name: "(d) BANKS 0x0C - 0x0F",  start: 0xC30000, end: 0xC3FFFF, access: rw, purpose: "Free RAM (64 KB)"}
-  - {name: "(a) BANKS 0x10 - 0x11",  start: 0xC40000, end: 0xC47FFF, access: rw, purpose: "Text and 16k1b video memory. The track buffer of fat_load sits briefly in bank 11h."}
-  - {name: "(a) BANKS 0x12 - 0x13",  start: 0xC48000, end: 0xC4FFFF, access: rw, purpose: "Free RAM (32 KB)"}
-  - {name: "(b) BANKS 0x14 - 0x17",  start: 0xC50000, end: 0xC5FFFF, access: rw, purpose: "LX Video Buffer 1 (Page 0xC5)"}
-  - {name: "(c) BANKS 0x18 - 0x1B",  start: 0xC60000, end: 0xC6FFFF, access: rw, purpose: "LX Video Buffer 2 (Page 0xC6)"}
-  - {name: "(d) BANKS 0x1C - 0x1F",  start: 0xC70000, end: 0xC7FFFF, access: rw, purpose: "Free RAM (64 KB)"}
-  - {name: "(a) BANKS 0x20 - 0x22",  start: 0xC80000, end: 0xC8BFFF, access: rw, purpose: "LX-DOS (LXDOS.SYS), with its stack at C000h"}
-  - {name: "(a) BANK 0x23",          start: 0xC8C000, end: 0xC8FFFF, access: rw, purpose: "Free RAM (16 KB)"}
-  - {name: "(b) BANKS 0x24 - 0x26",  start: 0xC90000, end: 0xC9BFFF, access: rw, purpose: "The running .COM program (TPA 0000–BEFF)"}
-  - {name: "(b) BANK 0x27",          start: 0xC9C000, end: 0xC9FFFF, access: rw, purpose: "Free RAM (16 KB)"}
-  - {name: "(a-d) BANKS 0x28 - 0xFB", start: 0xCA0000, end: 0xFEFFFF, access: rw, purpose: "Free RAM (3392 KB, pages 0xCA..0xFE cycling through SDRAM banks 2, 3, 0, 1)"}
-  - {name: "BANKS 0xFC - 0xFD",       start: 0xFF0000, end: 0xFF07FF, access: rw, purpose: "MMIO: PIC, palette, CRTC, GPU, DMA, MS2, keyboard, FDC…"}
-  - {name: "BANKS 0xFC - 0xFF",       start: 0xFF0800, end: 0xFFFFFF, access: rw, purpose: "UNUSED"}
+  # --- Оверлеи драйверов (перенесены из FE в EC, чтобы попасть в Банк 0 для CPU) ---
+  - {name: DRIVER_OVERLAYS, start: 0xEC0000, end: 0xECFFFF, access: rw, purpose: "Driver Overlays",                  group: a}
+
+  # --- Оболочка LX-DOS (перенесена из F5 в F0, чтобы попасть в Банк 0 для CPU) ---
+  - {name: LX_DOS,          start: 0xF00000, end: 0xF0FFFF, access: rw, purpose: "LX dos shell runs here",           group: a}
+
+  # --- Пользовательская программа (осталась на F4 — это Банк 0 для CPU) ---
+  - {name: USER_SPACE,      start: 0xF40000, end: 0xF4FFFF, access: rw, purpose: "User program runs here",           group: a}
+
+  # --- Дополнительные видеобуферы (F6 = Банк 2, F7 = Банк 3) ---
+  - {name: VIDEO_AUX1,      start: 0xF60000, end: 0xF6FFFF, access: rw, purpose: "Better use only for video",        group: c}
+  - {name: VIDEO_AUX2,      start: 0xF70000, end: 0xF7FFFF, access: rw, purpose: "Better use only for video",        group: d}
+
+  # --- Звуковой буфер 128 КБ подряд (F8 = Банк 0, F9 = Банк 1) ---
+  - {name: AUDIO1,          start: 0xF80000, end: 0xF8FFFF, access: rw, purpose: "Mod player buffer",                group: a}
+  - {name: AUDIO2,          start: 0xF90000, end: 0xF9FFFF, access: rw, purpose: "Mod player buffer",                group: b}
+
+  # --- Основные видеобуферы (FA = Банк 2, FB = Банк 3) ---
+  - {name: VIDEO1,          start: 0xFA0000, end: 0xFAFFFF, access: rw, purpose: "(C) Video buffer",                     group: c}
+  - {name: VIDEO2,          start: 0xFB0000, end: 0xFBFFFF, access: rw, purpose: "(D) Video buffer",                     group: d}
+
+  # --- Ядро и видеотаблицы (FC = Банк 0 для CPU, FD = Банк 1 для источника GPU) ---
+  - {name: KERNEL,          start: 0xFC0000, end: 0xFCFFFF, access: rw, purpose: "(A) ISR, Scheduler, Drivers",          group: a}
+  - {name: VIDEO_TABLES,    start: 0xFD0000, end: 0xFDFFFF, access: rw, purpose: "(B) Fonts, Text buffer, Sprites table", group: b}
+  - {name: VIDEO_AUX3,      start: 0xFE0000, end: 0xFEFFFF, access: rw, purpose: "(C) Better use only for video",        group: c}
 notes:
-  - "Prefix (a)..(d) indicates the physical SDRAM internal bank: BA[1:0] = PAGE[1:0] = addr[17:16]."
+  - "Color indicates the physical SDRAM internal bank: BA[1:0] = PAGE[1:0] = addr[17:16]."
   - "The MMIO range is decoded on the bus and never reaches the SDRAM. In legacy mode, I/O also goes to FF0000 + port. Everything else in slot 3 is free RAM, for example for GPU surfaces, MS2 samples or a future RAM disk."
+
+
 ---
 kind: memmap
 name: sdram_internal_banks
@@ -54,15 +66,14 @@ title: "SDRAM Internal Banks Mapping (BA[1:0] = addr[17:16], 4 Banks x 4 MB)"
 output: [svg, md]
 width: 24
 regions:
-  - {name: "SDRAM BANK 0 (BA=0)", start: 0x000000, end: 0x00FFFF, access: rw, purpose: "Page 0x00 (64 KB) — Physical SDRAM Bank 0"}
-  - {name: "SDRAM BANK 1 (BA=1)", start: 0x010000, end: 0x01FFFF, access: rw, purpose: "Page 0x01 (64 KB) — Physical SDRAM Bank 1"}
-  - {name: "SDRAM BANK 2 (BA=2)", start: 0x020000, end: 0x02FFFF, access: rw, purpose: "Page 0x02 (64 KB) — Physical SDRAM Bank 2"}
-  - {name: "SDRAM BANK 3 (BA=3)", start: 0x030000, end: 0x03FFFF, access: rw, purpose: "Page 0x03 (64 KB) — Physical SDRAM Bank 3"}
-  - {name: "...",                 start: 0x040000, end: 0xFBFFFF, access: rw, purpose: "Repeats every 256 KB (0x040000): BA = (addr >> 16) & 3"}
-  - {name: "SDRAM BANK 0 (BA=0)", start: 0xFC0000, end: 0xFCFFFF, access: rw, purpose: "Page 0xFC (64 KB) — Physical SDRAM Bank 0"}
-  - {name: "SDRAM BANK 1 (BA=1)", start: 0xFD0000, end: 0xFDFFFF, access: rw, purpose: "Page 0xFD (64 KB) — Physical SDRAM Bank 1"}
-  - {name: "SDRAM BANK 2 (BA=2)", start: 0xFE0000, end: 0xFEFFFF, access: rw, purpose: "Page 0xFE (64 KB) — Physical SDRAM Bank 2"}
-  - {name: "SDRAM BANK 3 (BA=3)", start: 0xFF0000, end: 0xFFFFFF, access: rw, purpose: "Page 0xFF (64 KB) — Physical SDRAM Bank 3"}
+  - {name: "SDRAM BANK 0 (BA=0)", start: 0x000000, end: 0x00FFFF, access: rw, group: a, purpose: "Page 0x00 (64 KB) — Physical SDRAM Bank 0"}
+  - {name: "SDRAM BANK 1 (BA=1)", start: 0x010000, end: 0x01FFFF, access: rw, group: b, purpose: "Page 0x01 (64 KB) — Physical SDRAM Bank 1"}
+  - {name: "SDRAM BANK 2 (BA=2)", start: 0x020000, end: 0x02FFFF, access: rw, group: c, purpose: "Page 0x02 (64 KB) — Physical SDRAM Bank 2"}
+  - {name: "SDRAM BANK 3 (BA=3)", start: 0x030000, end: 0x03FFFF, access: rw, group: d, purpose: "Page 0x03 (64 KB) — Physical SDRAM Bank 3"}
+  - {name: "SDRAM BANK 0 (BA=0)", start: 0xFC0000, end: 0xFCFFFF, access: rw, group: a, purpose: "Page 0xFC (64 KB) — Physical SDRAM Bank 0"}
+  - {name: "SDRAM BANK 1 (BA=1)", start: 0xFD0000, end: 0xFDFFFF, access: rw, group: b, purpose: "Page 0xFD (64 KB) — Physical SDRAM Bank 1"}
+  - {name: "SDRAM BANK 2 (BA=2)", start: 0xFE0000, end: 0xFEFFFF, access: rw, group: c, purpose: "Page 0xFE (64 KB) — Physical SDRAM Bank 2"}
+  - {name: "SDRAM BANK 3 (BA=3)", start: 0xFF0000, end: 0xFFFFFF, access: rw, group: d, purpose: "Page 0xFF (64 KB) — Physical SDRAM Bank 3"}
 notes:
   - "BA[1:0] = addr[17:16] (low 2 bits of the 64 KB page)."
   - "ROW[12:0] = {1'b0, addr[23:18], addr[15:10]} (1 KB per open row)."
