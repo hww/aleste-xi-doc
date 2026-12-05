@@ -23,6 +23,7 @@
 11. [Conventions: naming and files](#11-conventions-naming-and-files)
 12. [Compliance and testing](#12-compliance-and-testing)
 13. [Verification on hardware](#13-verification-on-hardware)
+
 - [Appendix A: polymorphic video driver](#appendix-a-polymorphic-video-driver)
 - [Appendix B: memory context wrapper](#appendix-b-memory-context-wrapper)
 - [Appendix C: audio driver skeleton (AY-3-8910)](#appendix-c-audio-driver-skeleton-ay-3-8910)
@@ -670,6 +671,7 @@ _audio_ay8910_stop_all:
 ```
 
 > **Bugs fixed in 1.2** (they were in the earlier template):
+>
 > - The register-write helper added the *value* instead of the register number to the shadow base address, because `C` was reused. `ay_write_reg` takes both as explicit arguments.
 > - The caller loaded a frequency into A and then called the select routine, which used A as the register number. Select and write are now one routine.
 > - "Disable all tones" wrote 0x38, which turns the *noise* off and leaves the tones on. Writing 0x3F turns off both.

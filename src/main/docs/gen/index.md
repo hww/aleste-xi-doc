@@ -69,6 +69,8 @@
 - [AMEB I/O port map (draft)](ameb_io.md) — `ameb_io`
 - [Logical Slots](io_slots.md) — `io_slots`
 - [Logical Slots (16-bit Z80 address space)](mmu_slots.md) — `mmu_slots`
+- [C-Banks Layout (Fixed)](os_cbanks.md) — `os_cbanks`
+- [C-Banks Kernel Layout](os_cbanks_kernel.md) — `os_cbanks_kernel`
 
 ## timing
 

@@ -1,7 +1,7 @@
 # LX MMU: Native and Legacy Memory Management
 
 > [!IMPORTANT]
-> More info about memory layout explained in the documnent [GPU Memory](../../gpu/docs/04_memory.md)
+> More info about memory layout explained in the document [GPU Memory](../../gpu/docs/04_memory.md)
 
 ## 0. How to read this document
 
@@ -9,17 +9,16 @@ This document describes the memory management unit of Aleste LX: the
 operating modes, the slot/bank model, the control registers, the mode
 switching mechanisms, and the reset state.
 
-**RTL (`gen_rtl`, latest) is authoritative.** Where this document and
-the RTL disagree, the RTL wins.
+**RTL (`gen_rtl`, latest) is authoritative.** All previously open
+specification questions have been resolved in favor of the current RTL
+implementation (`mmu_native.sv` and `mmu_legacy.sv`).
 
 ### Markers used in this document
 
 | Marker | Meaning |
 |---|---|
-| **✔ By design** | An intentional RTL decision. Described as fact. |
-| **⚠ Spec:** | The old specification (`lx_mmu7.md`, `lx_mmu5.md`, `lx_mmu6.md`) differs from the RTL. **RTL is authoritative.** |
-| **⚠ Outdated:** | The old document may be stale (addresses, sizes, defaults may have changed). |
-| **⚠ Carlos:** | Implemented in RTL by Carlos, but **not the LX design intent**. Acknowledged and documented; **not recommended** for LX. |
+| **✔ By design** | An intentional RTL decision, finalized as the LX standard. |
+| **ℹ Spec note:** | Historical note showing where legacy spec (`lx_mmu7.md`) differed from the final RTL. |
 
 ### Labels used in this document
 
@@ -56,7 +55,7 @@ Determines the level of access to system resources.
 | Mode | Description |
 |---|---|
 | **User Mode** | Execution of application code. Restricted access to memory slots and I/O ports. |
-| **Supervisor Mode** | Execution of kernel code. Full access to all system resources. Hardware entry on trap events. After reset, the system always starts in this mode. |
+| **Supervisor Mode** | Execution of kernel code. Full access to all system resources. Hardware entry on trap events or syscalls. After reset, the system always starts in this mode. |
 
 ### 2.2 Compatibility mode
 
@@ -65,12 +64,12 @@ active.
 
 | Mode | Description |
 |---|---|
-| **Legacy Mode** | Full hardware and software compatibility with the Amstrad CPC 6128. CPC port addressing is used. In `supervisor` mode, this setting is ignored and `native` mode is always active. |
-| **Native Mode** | Extended mode with new functionality, using a modern I/O port set and a full slot-based memory mapping mechanism. |
+| **Legacy Mode** | Hardware and software compatibility with the Amstrad CPC 6128 (and Aleste 520EX extensions via `mmu_legacy.sv`). CPC port addressing is used. In `supervisor` mode, this setting is ignored and `native` mode is always active. |
+| **Native Mode** | Extended mode with new functionality, using a modern I/O port set and a full slot-based memory mapping mechanism (`mmu_native.sv`). |
 
 ### 2.3 Mode table
 
-The two bits `supervisor_mode` and `native_mode` in `GLOBAL_CTRL` (F0h)
+The two bits `supervisor_mode` and `native_mode` in `GLOBAL_CTRL` (`F0h`)
 determine the current operating mode. Their values are described in the
 following enums:
 
@@ -82,8 +81,7 @@ following enums:
 Native memory and device access mechanisms are always used.
 
 **✔ By design (RTL):** `reg_ctrl_super_in = cpu_write_data_reg[0]`,
-`reg_ctrl_native_mode = reg_control[1]`. This matches spec v7 (bit 0 =
-supervisor, bit 1 = native).
+`reg_ctrl_native_mode = reg_control[1]`.
 
 ---
 
@@ -111,12 +109,9 @@ where `slot` is 2 bits (0–3), `bank` is 8 bits (0–255), and `offset` is
 14 bits (`cpu_a[13:0]`).
 
 **✔ By design (RTL):** `m_wb_adr_o = {current_slot, mapper_bank, cpu_a[13:0]}`
-in `mmu_native.sv`. This is a **24-bit address**: 2 (slot) + 8 (bank) +
-14 (offset) = 24.
+in `mmu_native.sv` (2 + 8 + 14 = 24 bits).
 
-> **⚠ Spec:** Old spec (v7) said `physical_address = {bank_reg[7:0], cpu_a[13:0]}`
-> (16 + 8 + 14 = 38 bits, or truncated). The RTL uses `{slot, bank, offset}`,
-> which is the correct 24-bit form. **RTL is authoritative.**
+> **ℹ Spec note:** Supersedes the erroneous 38-bit formula `{bank_reg[7:0], cpu_a[13:0]}` from spec v7.
 
 ### 3.3 Internal mapper registers
 
@@ -137,43 +132,41 @@ I/O access.
 **✔ By design (RTL):** `mapper_index = {current_slot, cpu_page}`,
 `mapper_bank = reg_bank[mapper_index]`.
 
-> **⚠ Spec:** Old spec (v7) said `page_index = (current_slot * 4) + (address_low_bits & 0b11)`.
-> The RTL computes `{current_slot, cpu_page}`, which is the same thing
-> written as a concatenation. **Matches.**
-
 ---
 
 ## 4. Control registers (Native mode)
 
 ### 4.1 Port map
 
-All MMU control registers are at ports `F0–FF` and `E0–EF`:
+All MMU control and timer registers are located at ports `E0–EF` and `F0–FF`:
 
 {{auto:mmu_ports}}
 
-**✔ By design (RTL):** `CONTROL_REG_ADDR = 8'hF0`, `MMIO_PAGE_ADDR = 8'hF1`,
-`SYSCALL_ADDR = 8'hF2`, `CLOCK_CTRL_ADDR = 8'hF3`,
-`SLOT_SUPER_ADDR = 8'hFA`, `SLOT_USER_ADDR = 8'hFB`,
-`MAPPER_0_ADDR = 8'hFC` … `MAPPER_3_ADDR = 8'hFF`.
+**✔ By design (RTL):**
+- `CONTROL_REG_ADDR = 8'hF0`
+- `MMIO_PAGE_ADDR = 8'hF1`
+- `SYSCALL_ADDR = 8'hF2`
+- `CLOCK_CTRL_ADDR = 8'hF3`
+- `F4h–F7h` = 32-bit free-running 1 MHz timer (read-only)
+- `SLOT_SUPER_ADDR = 8'hFA`
+- `SLOT_USER_ADDR = 8'hFB`
+- `MAPPER_0_ADDR = 8'hFC` … `MAPPER_3_ADDR = 8'hFF`
+- `MMU_EXT = 8'hE0` … `8'hEF`
 
-> **⚠ Spec:** Old spec (v7) placed `SUPER_SLOT` at `F9h`. RTL uses
-> `FAh` (`SLOT_SUPER_ADDR = 8'hFA`). **RTL is authoritative.** See §10.
-
-> **⚠ Spec:** Old spec (v7) placed `MMU_EXT` at `FF0080–FF00BF` (via
-> MMIO window). RTL uses `E0–EF` (direct CPU ports, not via window).
-> **RTL is authoritative.** See §10.
+> **ℹ Spec note:** `SUPER_SLOT` is finalized at `FAh` (not `F9h`), and `MMU_EXT` is mapped directly to I/O ports `E0–EF` (not via the `FF0080–FF00BF` MMIO window).
 
 ### 4.2 GLOBAL_CTRL (`F0`)
 
 {{auto:mmu_global_ctrl}}
 
-**✔ By design (RTL):** `reg_ctrl_super_in = din[0]`,
-`reg_ctrl_native_mode = reg_control[1]`, `reg_ctrl_trap_enabled = reg_control[2]`,
-`reg_ctrl_user_lock = reg_control[4]`. Matches spec v7.
+**✔ By design (RTL):**
+- Bit 0: `supervisor_mode` (write `0` arms Supervisor exit; read returns current state)
+- Bit 1: `native_mode` (`1` = Native, `0` = Legacy)
+- Bit 2: `trap_enabled` (`1` = enable hardware traps on `0038h`/`0066h`)
+- Bit 3: `int_hold` (interrupt mask/hold during critical kernel sections and Supervisor exit; automatically set on `SYSCALL` or Supervisor exit arming, cleared by kernel writing `0` to bit 3 or upon exit completion)
+- Bit 4: `mmio_userlock` (`1` = lock User access to MMIO/MMU ports, `0` = unlock)
 
-> **⚠ Spec:** Old spec (v7) said `mmio_userlock` default is `0` (unlocked).
-> RTL resets `reg_control = 8'b0001_0011` (lock=1, supervisor=1, native=1).
-> **RTL is authoritative.** See §10.
+Reset state is `8'b0001_0011` (`mmio_userlock=1`, `native_mode=1`, `supervisor_mode=1`).
 
 ### 4.3 MMIO_PAGE (`F1`)
 
@@ -190,40 +183,33 @@ physical_address = 0xFF0000 + (MMIO_PAGE << 7) + A[6:0]
 
 ### 4.4 SYSCALL (`F2`)
 
-Port for invoking operating system commands. Write-only.
+Port for invoking operating system commands. Write-only trigger; reading returns the last written function code (`reg_syscall_function`).
 
 - **Native mode:** `F2h` (`cpu_a[7:0] == 0xF2`).
 - **Legacy mode:** `F2xxh` (`cpu_a[15:8] == 0xF2`).
 
 **✔ By design (RTL):** `is_syscall_trigger_cs = (SYSCALL_ADDR == (reg_ctrl_native_mode ? cpu_a[7:0] : cpu_a[15:8]))`.
-Syscall is handled in `mmu_native.sv` only, because syscall is a
-Supervisor-entry mechanism (a native concept). `mmu_legacy.sv` does not
-handle syscall; it forwards `F2xx` to Wishbone, and `mmu_native.sv`
-catches it.
-
-**✔ By design (RTL):** the syscall port is `F2` in both modes, but
-decoded differently: Native uses `cpu_a[7:0]`, Legacy uses
-`cpu_a[15:8]`. This is intentional — the same logical port `F2` is
-reached by `F2h` in Native and by `F2xxh` in Legacy.
-
-Matches spec v7 ("In Legacy Mode, accesses to `F2XXh` are automatically
-redirected to the syscall port").
+Syscall is handled in `mmu_native.sv` only. `mmu_legacy.sv` forwards `F2xx` I/O writes to the Wishbone bus, where `mmu_native.sv` intercepts them to enter Supervisor mode and assert `int_hold`.
 
 ### 4.5 CLOCK_CTRL (`F3`)
 
 CPU clock divider. Bits 0–3: bus clock divider used to derive the CPU
-clock. Supervisor mode only.
+clock. Supervisor mode only (unless `mmio_userlock=0`).
 
 **✔ By design (RTL):** `reg_clock = cpu_write_data_reg`,
-`cpu_clock_conf = reg_clock[3:0]`.
+`cpu_clock_conf = reg_clock[3:0]`. Reset value is `8'b0000_0010` (divide by 4).
 
-> **⚠ Spec:** Old spec (v7) said `CLOCK_CTRL` reset is `00000111b` (7).
-> RTL resets `reg_clock = 8'b0000_0010` (divide by 4). **RTL is
-> authoritative.** See §10.
+### 4.6 Free-running 1 MHz Timer (`F4–F7`)
 
-### 4.6 SUPER_SLOT (`FA`) / USER_SLOT (`FB`)
+32-bit microsecond counter (`54 MHz / 54`) accessible at ports `F4h` (bits 7:0) through `F7h` (bits 31:24).
+- **Atomic snapshot:** Reading any port in `F4h–F7h` latches a 32-bit snapshot if more than 3 `M1` cycles have elapsed since the previous timer read, allowing multi-byte reads (`IN L,(C) / INC C / IN H,(C)`) without tearing.
+- **User access:** Readable in User Native mode even when `mmio_userlock = 1` (read-only, no side effects other than snapshot latching).
 
-Each register holds four 2-bit slot numbers:
+**✔ By design (RTL):** Implemented in `mmu_native.sv` (`is_tmr_read`).
+
+### 4.7 SUPER_SLOT (`FA`) / USER_SLOT (`FB`)
+
+Each register holds four 2-bit slot numbers, allowing independent slot selection per 16 KB page:
 
 | Bits | Slot page |
 |---|---|
@@ -235,34 +221,22 @@ Each register holds four 2-bit slot numbers:
 **✔ By design (RTL):** `current_slot = reg_super_slot[cpu_page*2 +: 2]`
 (in Supervisor), `reg_user_slot[cpu_page*2 +: 2]` (in User), where
 `cpu_page = cpu_a[15:14]` for memory, `cpu_a[1:0]` for I/O.
+Reset values: `reg_super_slot = 8'hFF` (all pages mapped to slot 3), `reg_user_slot = 8'h00` (all pages mapped to slot 0).
 
-> **⚠ Spec:** Old spec (v7) said `SUPER_SLOT` is a single 2-bit value.
-> RTL uses a byte (four 2-bit slot pages). **RTL is authoritative.**
-> See §10.
+### 4.8 BANK_0–3 (`FC–FF`)
 
-> **⚠ Spec:** Old spec (v7) said `SUPER_SLOT` reset is `0x00`. RTL
-> resets `reg_super_slot = 8'hFF` (all pages → slot 3). **RTL is
-> authoritative.** See §10.
-
-### 4.7 BANK_0–3 (`FC–FF`)
-
-Select the memory page for each of the four slots, in the current slot
-set. Writing to `BANK_0–3` updates `reg_bank[{current_slot, 2'b00..11}]`.
+Select the memory page for each of the four pages in the current slot
+set. Writing to `BANK_0–3` updates `reg_bank[{current_slot_reg, 2'b00..11}]`.
 
 **✔ By design (RTL):** `MAPPER_0_ADDR: reg_bank[{current_slot_reg, 2'b00}] <= cpu_write_data_reg`,
 etc.
 
-### 4.8 MMU_EXT (`E0–EF`)
+### 4.9 MMU_EXT (`E0–EF`)
 
-Extended access to the mapper state (16 registers, save/restore). CPU
-only.
+Direct read/write access to all 16 internal mapper registers (`reg_bank[0..15]`) for fast context save/restore.
 
 **✔ By design (RTL):** `5'b0????: reg_bank[cpu_a[3:0]] <= cpu_write_data_reg`
 in `mmu_native.sv`. `E0` → index 0, `E1` → index 1, …, `EF` → index 15.
-
-> **⚠ Spec:** Old spec (v7) placed `MMU_EXT` at `FF0080–FF00BF` (via
-> MMIO window). RTL uses `E0–EF` (direct CPU ports). **RTL is
-> authoritative.** See §10.
 
 ---
 
@@ -276,7 +250,7 @@ Write to `GLOBAL_CTRL` (`F0`):
 S ← {data[0], data[1]}
 ```
 
-This sets the Supervisor and Native mode bits.
+Setting `data[0] = 1` keeps/sets Supervisor mode; writing `data[0] = 0` initiates the synchronized Supervisor exit sequence (§5.4).
 
 **✔ By design (RTL):** `reg_ctrl_super_in = din[0]`,
 `reg_ctrl_native_mode = reg_control[1]`.
@@ -286,27 +260,20 @@ This sets the Supervisor and Native mode bits.
 Entry into privileged mode is performed by hardware when:
 
 ```
-trap = (supervisor_hook == 1) ∧ (M1 active) ∧ (cpu_a == 0038h ∨ cpu_a == 0066h)
+trap = (trap_enabled == 1) ∧ (M1 active) ∧ (cpu_a == 0038h ∨ cpu_a == 0066h)
 ```
 
 **✔ By design (RTL):** `trap_condition = m1_detected & reg_ctrl_trap_enabled & (cpu_a == 16'h0038 || cpu_a == 16'h0066)`.
 
 ### 5.3 Syscall
 
-Syscall is the mechanism to enter Supervisor mode from user code. It is
-handled in `mmu_native.sv`, not in `mmu_legacy.sv`, because syscall is a
-Supervisor-entry mechanism (a native concept).
+Syscall is the mechanism to enter Supervisor mode from User code. It is
+handled in `mmu_native.sv` in both Native and Legacy modes:
 
 - **Native mode:** port `F2h` (`cpu_a[7:0] == 0xF2`).
 - **Legacy mode:** port `F2xx` (`cpu_a[15:8] == 0xF2`).
 
-**✔ By design (RTL):** syscall is handled in `mmu_native.sv` only.
-`mmu_legacy.sv` does not handle syscall; it forwards `F2xx` to Wishbone.
-This is intentional: syscall is a Supervisor-entry mechanism.
-
-**✔ By design (RTL):** the syscall port is `F2` in both modes, but
-decoded differently: Native uses `cpu_a[7:0]`, Legacy uses
-`cpu_a[15:8]`. This is intentional.
+Upon `OUT` to the syscall port, hardware sets `supervisor_mode = 1`, clears `supervisor_exit_pending`, latches `A` into `reg_syscall_function`, and asserts `int_hold = 1` to block interrupts until the kernel switches stacks and clears bit 3 of `GLOBAL_CTRL`.
 
 **Protocol:**
 
@@ -315,18 +282,6 @@ decoded differently: Native uses `cpu_a[7:0]`, Legacy uses
 - Return: `A` (status) or `HL` (result).
 - Register preservation: the Supervisor handler saves and restores all
   registers except those used to return values.
-
-**Example:**
-
-```asm
-; Prepare arguments for syscall_write (function code 0x02)
-LD A, 2              ; A = function code 'write'
-LD BC, file_handle   ; BC = first argument
-LD DE, data_size     ; DE = second argument
-LD HL, data_buffer   ; HL = third argument
-CALL syscall         ; invoke wrapper
-; Check result in A (0 = success, otherwise error code)
-```
 
 **Wrapper (Native):**
 
@@ -346,30 +301,19 @@ syscall_legacy:
 
 ### 5.4 Exiting Supervisor mode
 
-Exiting Supervisor is a multi-step process synchronized with the
-processor instruction cycle:
+Exiting Supervisor is a synchronized hardware process that allows the kernel to execute its return instruction before switching the memory map to User mode:
 
-1. **Initiation:** kernel code writes `0` to bit 0 of `GLOBAL_CTRL`
-   (`F0`).
-2. **Detection:** hardware sets `EXIT_SUPERVISOR_PENDING = 1`.
-3. **RETN execution:** the next instruction (usually `RETN`) executes
-   entirely in Supervisor mode.
-4. **M1 synchronization:** hardware waits for the **next** `M1` bus
-   cycle.
-5. **Mode switch:** when `M1` activates, `supervisor_mode` is cleared.
-6. **Instruction fetch in User mode:** the instruction at the return
-   address is fetched in User mode.
+1. **Arming:** Kernel writes `0` to bit 0 of `GLOBAL_CTRL` (`F0h`).
+2. **Pending & IRQ Hold:** Hardware sets `supervisor_exit_pending = 1`. In Native mode (`data[1] == 1`), hardware also asserts `int_hold = 1` so an incoming interrupt cannot prematurely trigger the exit on an ISR `RET`.
+3. **Completion trigger:**
+   - **Returning to Native User mode (`native_mode == 1`):** Hardware monitors `M1` instruction fetches and switches `supervisor_mode <= 0` (and clears `int_hold <= 0`) when the CPU fetches the `RET` opcode (`0xC9`). Because `0xC9` is fetched during `M1`, the opcode itself is read from Supervisor memory, while the subsequent stack pop (return address) and next instruction fetch occur in User mode.
+   - **Switching to Legacy User mode (`native_mode == 0`):** Hardware switches `supervisor_mode <= 0` on the very next `M1` cycle.
 
-**Result:** `RETN` executes in Supervisor, the following instruction
-executes in User mode.
-
-**✔ By design (RTL):** `supervisor_exit_pending` is set when
-`cpu_write_stb && cpu_address_reg == CONTROL_REG_ADDR[4:0] && !cpu_write_data_reg[0]`,
-and `supervisor_mode_reg <= 0` when `supervisor_exit_pending && m1_detected`.
+**✔ By design (RTL):** Implemented in `mmu_native.sv` (`m1_detected && m_wb_ack_i && m_wb_dat_i == 8'hC9` for Native; `m1_detected && !reg_ctrl_native_mode` for Legacy).
 
 ### 5.5 Active slot selection
 
-The active slot depends on the current privilege mode:
+The active slot depends on the current privilege mode and the 16 KB page:
 
 ```
 current_slot = (supervisor_mode == 1) ? SUPER_SLOT[cpu_page] : USER_SLOT[cpu_page]
@@ -379,11 +323,6 @@ where `cpu_page = cpu_a[15:14]` for memory, `cpu_a[1:0]` for I/O.
 
 **✔ By design (RTL):** `current_slot = reg_super_slot[cpu_page*2 +: 2]`
 (in Supervisor), `reg_user_slot[cpu_page*2 +: 2]` (in User).
-
-> **⚠ Spec:** Old spec (v7) said `current_slot = (supervisor_mode == 1) ? SUPER_SLOT : USER_SLOT`
-> (one slot register). RTL uses four 2-bit slot pages per register, and
-> selects the page based on `cpu_page`. **RTL is authoritative.**
-> See §10.
 
 ---
 
@@ -403,47 +342,40 @@ etc.
 
 `port_access_grant = supervisor_mode || !mmio_userlock`
 
-| Mode | `mmio_userlock` | Allowed ports |
+| Mode | `mmio_userlock` | Allowed ports (Native mode) |
 | --- | --- | --- |
-| User | 1 | Blocked: 00–7F, F1, F3, FA, FB–FF; allowed: F2 (syscall) |
+| User | 1 | Blocked: `00–7F`, `E0–EF`, `F0–F1`, `F3`, `F8–FF`; Allowed: `F2` (syscall), `F4–F7` (timer read-only) |
 | User | 0 | All allowed |
-| Supervisor | — | All allowed (lock ignored) |
+| Supervisor | — | All allowed (`mmio_userlock` ignored) |
 
-**✔ By design (RTL):** `port_access_grant = supervisor_mode || !reg_ctrl_user_lock`.
-`is_mmu_access = is_io_access && addr_is_mmu_space && reg_ctrl_native_mode && port_access_grant`.
-`is_mmio_access = is_io_access && addr_is_mmio_space && reg_ctrl_native_mode && port_access_grant`.
-
-> **⚠ Spec:** Old spec (v7) said `mmio_userlock` default is `0` (unlocked).
-> RTL resets to `1` (locked). **RTL is authoritative.** See §10.
+**✔ By design (RTL):** `port_access_grant = supervisor_mode || !reg_ctrl_user_lock`, plus read-only bypass `is_tmr_read` for `F4h–F7h`.
 
 ### 6.3 `SYS_MMIO_ACCESS_REQUEST` (function code `0xFE`)
 
-- **Purpose:** request permission for direct MMIO access.
+- **Scope:** OS Kernel software convention (no dedicated hardware logic required in RTL).
+- **Purpose:** Request permission for direct MMIO/MMU port access from User mode.
 - **Input:** `A = 0xFE`, `BC = 0x0001`.
-- **Output:** `A = result` (0 = allowed, 1 = denied).
-- **Behavior:** kernel verifies the application's digital signature.
-  On success, sets `mmio_userlock = 0`.
-
-**✔ By design (RTL):** not implemented in `gen_rtl` (only the syscall
-mechanism is). See §10.
+- **Output:** `A = result` (`0` = allowed, `1` = denied).
+- **Behavior:** The kernel syscall handler verifies the caller's permissions/signature and, if granted, clears bit 4 (`mmio_userlock = 0`) in `GLOBAL_CTRL` (`F0h`) before returning to User mode.
 
 ---
 
 ## 7. Reset state
 
-The reset values of all MMU registers are given in the `Reset` column
-of the control register table:
+The reset values of all MMU registers are:
 
-{{table:mmu_ports}}
+| Register | Port | Reset Value | Description |
+|---|---|---|---|
+| `GLOBAL_CTRL` | `F0h` | `0001_0011b` (`13h`) | `mmio_userlock=1`, `int_hold=0`, `trap_enabled=0`, `native_mode=1`, `supervisor_mode=1` |
+| `MMIO_PAGE` | `F1h` | `00h` | MMIO window points to `0xFF0000–0xFF007F` |
+| `SYSCALL` | `F2h` | `00h` | Last syscall function code = `00h` |
+| `CLOCK_CTRL` | `F3h` | `0000_0010b` (`02h`) | Bus clock divide by 4 |
+| `TIMER` | `F4h–F7h` | `00000000h` | Free-running 1 MHz counter cleared |
+| `SUPER_SLOT` | `FAh` | `FFh` | All 4 Supervisor pages mapped to Slot 3 |
+| `USER_SLOT` | `FBh` | `00h` | All 4 User pages mapped to Slot 0 |
+| `BANK_0..3` / `MMU_EXT` | `FCh–FFh` / `E0h–EFh` | `00h` | All 16 bank registers initialized to bank `00h` |
 
-**✔ By design (RTL):** `reg_control <= 8'b0001_0011`,
-`reg_clock <= 8'b0000_0010`, `reg_super_slot <= 8'hFF`,
-`reg_user_slot <= 8'h00`, `reg_bank[i] <= 8'h00`.
-
-> **⚠ Spec:** Old spec (v7) said `GLOBAL_CTRL = 00000110b` (lock=0),
-> `SUPER_SLOT = 00`, `CLOCK_CTRL = 00000111b`. RTL resets to
-> `0001_0011` (lock=1), `FF`, `0000_0010`. **RTL is authoritative.**
-> See §10.
+**✔ By design (RTL):** Verified against `mmu_native.sv` reset block.
 
 ---
 
@@ -451,42 +383,51 @@ of the control register table:
 
 ```
 S(t+1) =
-    if trap_condition then
-        {1, S(t).native_mode}
-    else if exit_supervisor_pending & next_M1_cycle then
-        {0, S(t).native_mode}
+    if trap_condition ∨ is_syscall_trigger then
+        {1, S(t).native_mode, S(t).mmio_userlock}
+    else if supervisor_exit_pending ∧ S(t).native_mode ∧ M1_fetch(0xC9) then
+        {0, 1, S(t).mmio_userlock}
+    else if supervisor_exit_pending ∧ ¬S(t).native_mode ∧ next_M1_cycle then
+        {0, 0, S(t).mmio_userlock}
     else if io_write_to_F0h then
-        {data[0], data[1]}
+        {data[0] ? 1 : S(t).supervisor_mode, data[1], data[4]}
     else
         S(t)
 ```
 
-**✔ By design (RTL):** implemented in `mmu_native.sv` (supervisor mode
-and exit logic).
+*(Note: Writing `data[0] = 0` to `F0h` sets `supervisor_exit_pending = 1` rather than clearing `supervisor_mode` immediately.)*
+
+**✔ By design (RTL):** Implemented in `mmu_native.sv`.
 
 ---
 
-## 9. Code examples
+## 9. Legacy Mode Notes (`mmu_legacy.sv`)
 
-### 9.1 Init after reset
+When `native_mode = 0` and `supervisor_mode = 0`, `mmu_legacy.sv` provides Amstrad CPC 6128 and Aleste 520EX compatibility:
+- Standard CPC Gate Array (`7Fxxh`) and Upper ROM (`DFxxh`) banking.
+- Aleste 520EX extensions (`mapmod_i` MSX-style mapper and PROM D62 ROM remapping) are supported in `mmu_legacy.sv` strictly for 520EX backward compatibility and are inactive in Native mode.
+- Writes to `F2xxh` bypass `mmu_legacy.sv` and are caught by `mmu_native.sv` to enter Supervisor Native mode via `SYSCALL`.
+
+---
+
+## 10. Code examples
+
+### 10.1 Init after reset
 
 ```asm
 start:
-    ; System starts in Supervisor + Native mode
+    ; System starts in Supervisor + Native mode (lock=1, super_slot=FFh)
     LD A, 0
-    OUT (FAh), A           ; SUPER_SLOT = 0
-    OUT (FBh), A           ; USER_SLOT = 0
-    LD A, 00000111b        ; Clock divider
+    OUT (FAh), A           ; SUPER_SLOT = 0 (all pages -> slot 0)
+    OUT (FBh), A           ; USER_SLOT = 0 (all pages -> slot 0)
+    LD A, 00000010b        ; Clock divider = 2 (divide by 4)
     OUT (F3h), A           ; CLOCK_CTRL
-    LD A, 00000010b        ; supervisor=0, native=1
+    LD A, 00010010b        ; supervisor=0 (arm exit), native=1, mmio_userlock=1
     OUT (F0h), A           ; GLOBAL_CTRL
-    ; Now in User Native mode
+    RET                    ; Executes RET in Supervisor, returns to User Native mode
 ```
 
-**✔ By design (RTL):** `SUPER_SLOT = FAh` (not `F9h`).
-> **⚠ Spec:** old example used `F9h`. **RTL is authoritative.**
-
-### 9.2 Request MMIO access
+### 10.2 Request MMIO access
 
 ```asm
 request_mmio_access:
@@ -495,67 +436,32 @@ request_mmio_access:
     CALL syscall
     OR A                   ; check result
     RET NZ                 ; error if A != 0
-    ; mmio_userlock=0; MMIO access is now permitted
+    ; Kernel cleared mmio_userlock; MMIO access is now permitted
     RET
 ```
 
-### 9.3 Trap handler
+### 10.3 Trap handler
 
 ```asm
     ; Configure handler in Supervisor mode
-    LD A, 00000111b        ; supervisor=1, native=1, trap_enabled=1
+    LD A, 00010111b        ; supervisor=1, native=1, trap_enabled=1, lock=1
     OUT (F0h), A           ; GLOBAL_CTRL
-    ; Accesses to 0038h/0066h now trigger a hardware trap
+    ; M1 fetches at 0038h/0066h now trigger a hardware trap to Supervisor
 ```
 
-### 9.4 Save/restore mapper state
+### 10.4 Save/restore mapper state
 
 ```asm
 save_mapper_state:
-    ; Save mapper state through MMU_EXT (E0-EF)
+    ; Save all 16 mapper registers directly through MMU_EXT (E0h-EFh)
     LD HL, save_buffer
-    LD A, 0E0h             ; start of MMU_EXT
-    LD D, 16               ; 16 registers
+    LD BC, 10E0h           ; B = 16 registers, C = port E0h
 .save_loop:
-    OUT (A), A             ; access through MMU_EXT
-    IN A, (00h)            ; (pseudocode, implementation-dependent)
-    LD (HL), A
-    INC HL
-    INC A
-    DEC D
+    INI                    ; reads port (C) into (HL), HL++, B--
+    INC C                  ; next MMU_EXT port (E0h -> EFh)
     JR NZ, .save_loop
     RET
 ```
-
-**✔ By design (RTL):** `MMU_EXT` is at `E0–EF` (direct CPU ports), not
-at `FF0080–FF00BF`.
-> **⚠ Spec:** old example used the MMIO window. **RTL is authoritative.**
-
----
-
-## 10. Open questions
-
-1. **`SUPER_SLOT`: `F9h` vs `FAh`.** Spec (v7) said `F9h`; RTL uses
-   `FAh`. Which is correct for LX? *TBD.*
-2. **`MMU_EXT` location.** Spec (v7) placed it at `FF0080–FF00BF` (via
-   MMIO window); RTL uses `E0–EF` (direct CPU ports). Which is correct
-   for LX? *TBD.*
-3. **`mmio_userlock` default.** RTL resets to `1` (locked); spec (v7)
-   said `0` (unlocked). Which is correct for LX? *TBD.*
-4. **`CLOCK_CTRL` reset.** RTL resets to `2` (divide by 4); spec (v7)
-   said `7`. Which is correct for LX? *TBD.*
-5. **`SUPER_SLOT` reset.** RTL resets to `FF` (all pages → slot 3);
-   spec (v7) said `00`. Which is correct for LX? *TBD.*
-6. **`current_slot` selection.** Spec (v7) said one slot register per
-   mode; RTL uses four 2-bit slot pages per register, selected by
-   `cpu_page`. Which is correct for LX? *TBD.*
-7. **`SYS_MMIO_ACCESS_REQUEST`.** Not implemented in `gen_rtl` (only
-   the syscall mechanism is). Should LX implement it? *TBD.*
-8. **D62 / MAPMOD / MSX mapper.** Implemented in `mmu_legacy.sv` (520EX
-   heritage). See `lx_legacy.md` §2. **Not recommended** for LX.
-9. **`physical_address` form.** Spec (v7) said `{bank, offset}`; RTL
-   uses `{slot, bank, offset}`. **RTL is authoritative.** *TBD whether
-   to update the spec.*
 
 ---
 
