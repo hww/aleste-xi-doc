@@ -99,19 +99,12 @@ Two techniques follow:
 All figures are from the Z80 instruction timings (T-states).
 
 | Operation                 | T-states | Where it appears                       |
-
 |---------------------------|---------:|----------------------------------------|
-
 | `CALL nn`                 | 17       | caller invokes a slot entry            |
-
 | `JP nn`                   | 10       | the entry in the slot or VTable        |
-
 | `RET`                     | 10       | driver returns                         |
-
 | `JP (HL)`                 | 4        | indirect jump, address already in HL   |
-
 | `LD HL,(nn)`              | 16       | loading a pointer for indirect call    |
-
 | `LDIR`                    | 21 per byte, 16 for the last | activating a driver |
 
 What this means in practice:
@@ -187,27 +180,16 @@ A minimal driver needs nothing else. Everything is done through `init()` and the
 Passing commands in the accumulator is too slow for hot operations such as drawing a sprite or printing a character. A driver that needs speed adds ****optional methods****: extra `JP` entries at offsets 15, 18, … that enter the driver's resident public entry points. A resident entry point may call private implementation code through a temporary Page 1 mapping.
 
 ```asm
-
 __driver_vtable:
-
 __driver_detect:    jp detect_entry      ; offset 0    mandatory
-
 __driver_init:      jp init_entry        ; offset 3    mandatory
-
 __driver_deinit:    jp deinit_entry      ; offset 6    mandatory
-
 __driver_get_info:  jp get_info_entry    ; offset 9    mandatory
-
 __driver_command:   jp command_entry     ; offset 12   mandatory
-
 __driver_method_1:  jp method_1_entry    ; offset 15   optional
-
 __driver_method_2:  jp method_2_entry    ; offset 18   optional
-
 ; ... up to 16 optional methods
-
 __driver_vtable_end:
-
 ```
 
 - The VTable length is `5 + n` entries, where **n** is the number of optional methods.
@@ -221,21 +203,13 @@ __driver_vtable_end:
 ### 4.3 DriverInfo
 
 ```asm
-
 DriverInfo:
-
     .name_ptr:      dw 0    ; pointer to ASCIIZ name
-
     .version_major: db 0
-
     .version_minor: db 0
-
     .flags:         dw 0    ; capability flags
-
     .device_id:     db 0    ; device type identifier
-
     .reserved:      db 0    ; alignment padding
-
 ```
 
 Capability flags:
@@ -354,27 +328,17 @@ After step 3 the application's calls reach the new implementation through the re
 ### 6.2 Reference implementation
 
 ```asm
-
 ; Activate a polymorphic driver.
-
 ; In:  HL = address of the new implementation's VTable
-
 ;      BC = its length in bytes (5 + n entries, times 3)
-
 ; Out: CF/A per section 4.4
 
 __audio_activate_driver:
-
     ld   (current_driver), hl      ; remember the SOURCE (not the slot)
-
     ld   de, __audio_vtable        ; destination: the slot
-
     ldir
-
     xor  a                         ; CF=0, A=0
-
     ret
-
 ```
 
 > ****Bug fixed in 1.2.**** The earlier template loaded `DE` with the slot address and then stored `DE` in `current_driver`, so `get_current_vtable` always returned the slot itself instead of the active implementation. The pointer to store is the **source** in HL.
