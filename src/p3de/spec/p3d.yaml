@@ -1,0 +1,74 @@
+---
+kind: memmap
+name: p3d_buffers
+title: "Video Table Buffer"
+width: 16
+output: [svg]
+regions:
+  - {name: CHARACTERS,    start: 0x0000, end: 0x0FDF, access: rw, purpose: "Characters 25x80", group: a}
+  - {name: FONT,          start: 0x1000, end: 0x1FFF, access: rw, purpose: "Default font", group: a}
+  - {name: DRIVER_SHARED, start: 0x8000, end: 0xBFFF, access: rw, purpose: "Driver shared / private memory", group: a}
+  - {name: DRIVER_DATA,   start: 0xC000, end: 0xFFFF, access: rw, purpose: "V-Tables, Drivers Data", group: a}
+
+
+---
+kind: bitfield
+name: p3d_map_tile
+title: "Map Tile Word (u16)"
+width: 16
+output: [svg]
+fields:
+  - {name: SUBPAL, bits:[15,14], reserved: true, description: "Sub-palette"}
+  - {name: OPAQUE, bit: 13,        description: "No zero pixels (fast block copy)"}
+  - {name: PRIO,   bit: 12,        description: "Priority pass (prio=1)"}
+  - {name: FLIP_Y, bit: 11,        description: "Vertical flip"}
+  - {name: FLIP_X, bit: 10,        description: "Horizontal flip"}
+  - {name: TILE,   bits: [9,0],   description: "Tile index (0 = empty)"}
+
+---
+kind: bitfield
+name: p3d_sprite_shader
+title: "Sprite.shader (u8)"
+width: 8
+output: [svg]
+fields:
+  - {name: FLIP_Y,    bit: 7,      description: "Vertical flip"}
+  - {name: FLIP_X,    bit: 6,      description: "Horizontal flip"}
+  - {name: SHADER_ID, bits: [5,0], description: "Shader ID (0 = inactive)"}
+
+---
+kind: bitfield
+name: p3d_layer_flags
+title: "Layer.flags (u8)"
+width: 8
+output: [svg]
+fields:
+  - {name: RSVD,      bit: 7, reserved: true}
+  - {name: HALF_RES,  bit: 6, description: "Evaluate every 2nd pixel"}
+  - {name: DROPPABLE, bit: 5, description: "Skip under overload"}
+  - {name: BLEND,     bit: 4, description: "Enable LUT blending"}
+  - {name: WRAP_Y,    bit: 3, description: "Wrap Y"}
+  - {name: WRAP_X,    bit: 2, description: "Wrap X"}
+  - {name: OPAQUE,    bit: 1, description: "Skip colorkey"}
+  - {name: ACTIVE,    bit: 0, description: "Layer active"}
+
+---
+kind: bitfield
+name: p3d_asset_flags
+title: "AssetDesc.flags (u8)"
+width: 8
+output: [svg]
+fields:
+  - {name: RSVD, bits:[7,3], reserved: true}
+  - {name: KIND, bits:[2,0], description: "0=FRAME, 1=TILESET, 2=MAP, 3=BITMAP"}
+
+---
+kind: bitfield
+name: p3d_character
+title: "Character Encoding (u16)"
+width: 16
+output: [svg]
+fields:
+  - {name: FG,   bits:[15,12], description: "Foreground color"}
+  - {name: BG,   bits:[11,8],  description: "Background color"}
+  - {name: CHAR, bits:[7,0],   description: "Character code"}
