@@ -57,9 +57,7 @@
 - [SPI controller registers (four instances, one per slot)](ameb_spi.md) — `ameb_spi`
 - [Blitter Register Map (lx_dma.sv)](dma_blitter_map.md) — `dma_blitter_map`
 - [SysDMA Register Map (wb_dma.sv)](dma_sysdma_map.md) — `dma_sysdma_map`
-- [MMU Registers (Ports E0–FF)](io_mmu_ports.md) — `io_mmu_ports`
-- [Internal Mapper Registers (16 × 8-bit)](mmu_mapper_regs.md) — `mmu_mapper_regs`
-- [Control Registers (Ports F0–FF, E0–EF)](mmu_ports.md) — `mmu_ports`
+- [Control Registers (Ports EB–FF, E0–EF)](mmu_ports.md) — `mmu_ports`
 - [PIC Register Map (wb_z80_pic.sv)](pic_regmap.md) — `pic_regmap`
 - [PIC Register Map (lx_sys.sv)](pic_regmap_v2.md) — `pic_regmap_v2`
 - [System Timer Port Map (lx_sys.sv)](timer_regmap.md) — `timer_regmap`

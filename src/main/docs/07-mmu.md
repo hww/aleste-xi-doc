@@ -113,25 +113,6 @@ in `mmu_native.sv` (2 + 8 + 14 = 24 bits).
 
 > **ℹ Spec note:** Supersedes the erroneous 38-bit formula `{bank_reg[7:0], cpu_a[13:0]}` from spec v7.
 
-### 3.3 Internal mapper registers
-
-There are **16 internal mapper registers**, organized as 4 slots × 4
-pages:
-
-{{auto:mmu_mapper_regs}}
-
-The index is computed as:
-
-```
-mapper_index = {current_slot, cpu_page}
-```
-
-where `cpu_page` is `cpu_a[15:14]` for memory access, or `cpu_a[1:0]` for
-I/O access.
-
-**✔ By design (RTL):** `mapper_index = {current_slot, cpu_page}`,
-`mapper_bank = reg_bank[mapper_index]`.
-
 ---
 
 ## 4. Control registers (Native mode)

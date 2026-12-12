@@ -35,27 +35,6 @@ entries:
   - {value: "0xE0..0xFF", name: "MMU registers", description: "32 bytes: MMU control"}
 ---
 # ============================================================
-# MMU Registers (Native mode)
-# ============================================================
-kind: regmap
-name: io_mmu_ports
-title: "MMU Registers (Ports E0–FF)"
-width: 8
-view: [table]
-registers:
-  - {offset: 0xE0, name: "MMU_EXT",     description: "Extended mapper access (16 registers, save/restore)"}
-  - {offset: 0xF0, name: "GLOBAL_CTRL", description: "Mode control: bit 0 = supervisor, bit 1 = native, bit 2 = trap hook, bit 4 = mmio_userlock"}
-  - {offset: 0xF1, name: "MMIO_PAGE",   description: "7-bit MMIO page (0–127)"}
-  - {offset: 0xF2, name: "SYSCALL",     description: "Supervisor entry (write-only)"}
-  - {offset: 0xF3, name: "CLOCK_CTRL",  description: "CPU clock divider (Supervisor only)"}
-  - {offset: 0xFA, name: "SUPER_SLOT",  description: "Supervisor slot select (4 × 2-bit page fields)"}
-  - {offset: 0xFB, name: "USER_SLOT",   description: "User slot select (4 × 2-bit page fields)"}
-  - {offset: 0xFC, name: "BANK_0",      description: "Bank register for current slot, page 0"}
-  - {offset: 0xFD, name: "BANK_1",      description: "Bank register for current slot, page 1"}
-  - {offset: 0xFE, name: "BANK_2",      description: "Bank register for current slot, page 2"}
-  - {offset: 0xFF, name: "BANK_3",      description: "Bank register for current slot, page 3"}
----
-# ============================================================
 # Legacy Mode Capabilities
 # ============================================================
 kind: enum

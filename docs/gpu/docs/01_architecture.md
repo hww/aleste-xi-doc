@@ -332,7 +332,8 @@ CPU uses the registers to setup the address of the program. Additionaly it has r
 | Field | Bits | Width | Description |
 | --- | --- | --- | --- |
 | <a id="GPU_HALT"></a>**GPU_HALT** | [7] | 1 | 1 = GPU is in HALT state (idle or stopped on error) |
-| <a id="GPU_RESULT"></a>**GPU_RESULT** | [6:0] | 7 | Result / error code (HALT argument or hardware fault code) |
+| <a id="GPU_CH_ERROR"></a>**GPU_CH_ERROR** | [6] | 1 | 1 = GPU has a channel's or bus error |
+| <a id="GPU_RESULT"></a>**GPU_RESULT** | [5:0] | 6 | Result / error code (HALT argument or hardware fault code) |
 
 
 ### 9.1 Starting the loader
@@ -362,7 +363,8 @@ The host does not execute any command to start the loader. It writes the **24-bi
 | Field | Bits | Width | Description |
 | --- | --- | --- | --- |
 | <a id="GPU_HALT"></a>**GPU_HALT** | [7] | 1 | 1 = GPU is in HALT state (idle or stopped on error) |
-| <a id="GPU_RESULT"></a>**GPU_RESULT** | [6:0] | 7 | Result / error code (HALT argument or hardware fault code) |
+| <a id="GPU_CH_ERROR"></a>**GPU_CH_ERROR** | [6] | 1 | 1 = GPU has a channel's or bus error |
+| <a id="GPU_RESULT"></a>**GPU_RESULT** | [5:0] | 6 | Result / error code (HALT argument or hardware fault code) |
 
 
 **Table 13 — GPU Error**

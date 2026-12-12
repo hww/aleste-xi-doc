@@ -135,45 +135,6 @@ in `mmu_native.sv` (2 + 8 + 14 = 24 bits).
 
 > **ℹ Spec note:** Supersedes the erroneous 38-bit formula `{bank_reg[7:0], cpu_a[13:0]}` from spec v7.
 
-### 3.3 Internal mapper registers
-
-There are **16 internal mapper registers**, organized as 4 slots × 4
-pages:
-
-**Table 4 — Internal Mapper Registers (16 × 8-bit)**
-
-| Offset | Name | Access | Reset | Description |
-| --- | --- | --- | --- | --- |
-| `0x00` | <a id="MAPPER_0"></a>**MAPPER_0** | rw | 0x00 | Slot 0, page 0 |
-| `0x01` | <a id="MAPPER_1"></a>**MAPPER_1** | rw | 0x00 | Slot 0, page 1 |
-| `0x02` | <a id="MAPPER_2"></a>**MAPPER_2** | rw | 0x00 | Slot 0, page 2 |
-| `0x03` | <a id="MAPPER_3"></a>**MAPPER_3** | rw | 0x00 | Slot 0, page 3 |
-| `0x04` | <a id="MAPPER_4"></a>**MAPPER_4** | rw | 0x00 | Slot 1, page 0 |
-| `0x05` | <a id="MAPPER_5"></a>**MAPPER_5** | rw | 0x00 | Slot 1, page 1 |
-| `0x06` | <a id="MAPPER_6"></a>**MAPPER_6** | rw | 0x00 | Slot 1, page 2 |
-| `0x07` | <a id="MAPPER_7"></a>**MAPPER_7** | rw | 0x00 | Slot 1, page 3 |
-| `0x08` | <a id="MAPPER_8"></a>**MAPPER_8** | rw | 0x00 | Slot 2, page 0 |
-| `0x09` | <a id="MAPPER_9"></a>**MAPPER_9** | rw | 0x00 | Slot 2, page 1 |
-| `0x0A` | <a id="MAPPER_10"></a>**MAPPER_10** | rw | 0x00 | Slot 2, page 2 |
-| `0x0B` | <a id="MAPPER_11"></a>**MAPPER_11** | rw | 0x00 | Slot 2, page 3 |
-| `0x0C` | <a id="MAPPER_12"></a>**MAPPER_12** | rw | 0x00 | Slot 3, page 0 |
-| `0x0D` | <a id="MAPPER_13"></a>**MAPPER_13** | rw | 0x00 | Slot 3, page 1 |
-| `0x0E` | <a id="MAPPER_14"></a>**MAPPER_14** | rw | 0x00 | Slot 3, page 2 |
-| `0x0F` | <a id="MAPPER_15"></a>**MAPPER_15** | rw | 0x00 | Slot 3, page 3 |
-
-
-The index is computed as:
-
-```
-mapper_index = {current_slot, cpu_page}
-```
-
-where `cpu_page` is `cpu_a[15:14]` for memory access, or `cpu_a[1:0]` for
-I/O access.
-
-**✔ By design (RTL):** `mapper_index = {current_slot, cpu_page}`,
-`mapper_bank = reg_bank[mapper_index]`.
-
 ---
 
 ## 4. Control registers (Native mode)
@@ -182,21 +143,24 @@ I/O access.
 
 All MMU control and timer registers are located at ports `E0–EF` and `F0–FF`:
 
-**Table 5 — Control Registers (Ports F0–FF, E0–EF)**
+**Table 4 — Control Registers (Ports EB–FF, E0–EF)**
 
 | Offset | Name | Access | Reset | Description |
 | --- | --- | --- | --- | --- |
-| `0xE0` | <a id="MMU_EXT"></a>**MMU_EXT** | rw | — | Extended mapper access, ports E0–EF (CPU only) |
+| `0xEB` | <a id="SUPER_SLOT"></a>**SUPER_SLOT** | rw | 0xFF | Supervisor slot select (all pages → slot 3) |
+| `0xEC` | <a id="SUPER_BANK_0"></a>**SUPER_BANK_0** | rw | 0x00 | Bank register for current slot, page 0 |
+| `0xED` | <a id="SUPER_BANK_1"></a>**SUPER_BANK_1** | rw | 0x00 | Bank register for current slot, page 1 |
+| `0xEE` | <a id="SUPER_BANK_2"></a>**SUPER_BANK_2** | rw | 0x00 | Bank register for current slot, page 2 |
+| `0xEF` | <a id="SUPER_BANK_3"></a>**SUPER_BANK_3** | rw | 0x00 | Bank register for current slot, page 3 |
 | `0xF0` | <a id="GLOBAL_CTRL"></a>**GLOBAL_CTRL** | rw | 0x13 | Mode control (supervisor=1, native=1, lock=1) |
 | `0xF1` | <a id="MMIO_PAGE"></a>**MMIO_PAGE** | rw | 0x00 | 7-bit MMIO page |
 | `0xF2` | <a id="SYSCALL"></a>**SYSCALL** | wo | — | Supervisor entry (write-only) |
 | `0xF3` | <a id="CLOCK_CTRL"></a>**CLOCK_CTRL** | rw | 0x02 | CPU clock divider (Supervisor only), divide by 4 |
-| `0xFA` | <a id="SUPER_SLOT"></a>**SUPER_SLOT** | rw | 0xFF | Supervisor slot select (all pages → slot 3) |
 | `0xFB` | <a id="USER_SLOT"></a>**USER_SLOT** | rw | 0x00 | User slot select (all pages → slot 0) |
-| `0xFC` | <a id="BANK_0"></a>**BANK_0** | rw | 0x00 | Bank register for current slot, page 0 |
-| `0xFD` | <a id="BANK_1"></a>**BANK_1** | rw | 0x00 | Bank register for current slot, page 1 |
-| `0xFE` | <a id="BANK_2"></a>**BANK_2** | rw | 0x00 | Bank register for current slot, page 2 |
-| `0xFF` | <a id="BANK_3"></a>**BANK_3** | rw | 0x00 | Bank register for current slot, page 3 |
+| `0xFC` | <a id="USER_BANK_0"></a>**USER_BANK_0** | rw | 0x00 | Bank register for current slot, page 0 |
+| `0xFD` | <a id="USER_BANK_1"></a>**USER_BANK_1** | rw | 0x00 | Bank register for current slot, page 1 |
+| `0xFE` | <a id="USER_BANK_2"></a>**USER_BANK_2** | rw | 0x00 | Bank register for current slot, page 2 |
+| `0xFF` | <a id="USER_BANK_3"></a>**USER_BANK_3** | rw | 0x00 | Bank register for current slot, page 3 |
 
 
 **✔ By design (RTL):**
@@ -216,7 +180,7 @@ All MMU control and timer registers are located at ports `E0–EF` and `F0–FF`
 
 ![GLOBAL_CTRL (F0h)](gen/mmu_global_ctrl.svg)
 
-**Table 6 — GLOBAL_CTRL (F0h)**
+**Table 5 — GLOBAL_CTRL (F0h)**
 
 | Field | Bits | Width | Description |
 | --- | --- | --- | --- |

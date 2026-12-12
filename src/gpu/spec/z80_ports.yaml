@@ -23,10 +23,11 @@ registers:
   - offset: 4
     name: "STATUS"
     fields:
-      - {name: "GPU_HALT",    bit: 7,      description: "1 = GPU is in HALT state (idle or stopped on error)"}
+      - {name: "GPU_HALT",      bit: 7,      description: "1 = GPU is in HALT state (idle or stopped on error)"}
+      - {name: "GPU_CH_ERROR",  bit: 6,      description: "1 = GPU has a channel's or bus error"}
       - name: "GPU_RESULT"
         bits:
-          - 6
+          - 5
           - 0
         description: "Result / error code (HALT argument or hardware fault code)"
   - {offset: 5, name: "IRQ_CODE",      description: "Read-only: 8-bit code of the last IRQ instruction; reading auto-acknowledges the interrupt"}
