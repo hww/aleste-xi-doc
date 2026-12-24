@@ -14,6 +14,7 @@ A programmable 2D graphics coprocessor for the Z80. It has a 16-bit microcore, f
 - [Pixel engine](05_pixel_engine.md) — pixel formats, index/step, pixel path, timing.
 - [Cache](06_gpu_cache.md) — cache structure, FSM.
 - [FPGA top](07_fpga_top.md) — block diagram, execution protocol.
+- [User Guide](08_guide.md) — user guide.
 - [Retro GFX](09_retro_gfx_rev2.md) - retro graphics effects: technical reference
 
 ## Testing
@@ -24,7 +25,7 @@ A programmable 2D graphics coprocessor for the Z80. It has a 16-bit microcore, f
 ## Architecture (Russian)
 
 - [История](00_history.ru.md) — the philosophy of programmable graphics.
-- [Архитектура](08_guide.ru.md) — user guide.
+- [Руководтсво пользователя](08_guide.ru.md) — user guide.
 
 ## What is intentionally not done
 
