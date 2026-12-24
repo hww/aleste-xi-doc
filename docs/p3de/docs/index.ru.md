@@ -498,7 +498,7 @@ typedef union {
 } Character;
 ```
 
-![Character Encoding (u16)](gen/p3d_character.svg)
+![Text Cell / Character Encoding (u16)](gen/p3d_character.svg)
 
 Цвета — 4-битные индексы, добавляемые к базе палитры таблицы TEXT (`p`), поэтому текстовое окно может использовать любую 16-цветную группу из 256-цветной палитры.
 

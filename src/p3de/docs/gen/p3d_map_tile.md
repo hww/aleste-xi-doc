@@ -1,3 +1,3 @@
-**Map Tile Word (u16)**
+**Tilemap Cell Word (u16)**
 
-![Map Tile Word (u16)](p3d_map_tile.svg)
+![Tilemap Cell Word (u16)](p3d_map_tile.svg)

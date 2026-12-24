@@ -12,63 +12,162 @@ regions:
 
 
 ---
+kind: memmap
+name: p3d_firmware_windows
+title: "GPU Firmware Address Windows"
+width: 16
+output: [svg]
+regions:
+  - {name: SHADER_VECTORS, start: 0x0020, end: 0x003F, access: rx, purpose: "32-entry shader vector table"}
+  - {name: TABLE_DESC_BASE, start: 0x0010, end: 0x001F, access: r, purpose: "First 16-byte table descriptor; indexed records follow"}
+  - {name: ROM_ARGUMENTS, start: 0x0FE0, end: 0x0FEB, access: r, purpose: "Firmware argument window; GpuClientArgs (8 words) + SysArgs (4 words) = 12 words = 24 bytes"}
+---
 kind: bitfield
 name: p3d_map_tile
-title: "Map Tile Word (u16)"
+title: "Tilemap Cell Word (u16)"
 width: 16
 output: [svg]
 fields:
-  - {name: SUBPAL, bits:[15,14], reserved: true, description: "Sub-palette"}
-  - {name: OPAQUE, bit: 13,        description: "No zero pixels (fast block copy)"}
-  - {name: PRIO,   bit: 12,        description: "Priority pass (prio=1)"}
-  - {name: FLIP_Y, bit: 11,        description: "Vertical flip"}
-  - {name: FLIP_X, bit: 10,        description: "Horizontal flip"}
-  - {name: TILE,   bits: [9,0],   description: "Tile index (0 = empty)"}
-
+  - {name: FLIP_X, bit: 0, reserved: true, description: "Design-level: horizontal flip; not implemented in current sh_tilemap.asm"}
+  - {name: FLIP_Y, bit: 1, reserved: true, description: "Design-level: vertical flip; not implemented in current sh_tilemap.asm"}
+  - {name: PRIO, bit: 2, description: "P3D_TILE_FLAG_PRIO (0x0004): priority pass; compared with P3D_LAYER_FLAG_TM_PASS_HIGH"}
+  - {name: OPAQUE, bit: 3, description: "P3D_TILE_FLAG_OPAQUE (0x0008): per-tile opacity; overridden by P3D_LAYER_FLAG_OPAQUE"}
+  - {name: TILE_OFFSET, bits: [15, 4], description: "Tile offset; boundary depends on k (TableDesc.param0 = P3D_TM_TILE_SIZE_PACK); mask = TableDesc.param1"}
 ---
 kind: bitfield
-name: p3d_sprite_shader
-title: "Sprite.shader (u8)"
-width: 8
+name: p3d_sprite_arg
+title: "Sprite.arg / Particle.arg (u16)"
+width: 16
 output: [svg]
 fields:
-  - {name: FLIP_Y,    bit: 7,      description: "Vertical flip"}
-  - {name: FLIP_X,    bit: 6,      description: "Horizontal flip"}
-  - {name: SHADER_ID, bits: [5,0], description: "Shader ID (0 = inactive)"}
-
+  - {name: PAL_MASK, bits: [7, 0], description: "P3D_SPR_ARG_PAL_MASK (0x00FF): fill color (FLASH) or palette base (PAL)"}
+  - {name: RSVD, bits: [13, 8], reserved: true}
+  - {name: FLIP_X, bit: 14, description: "P3D_SPR_ARG_FLIP_X (0x4000): horizontal flip"}
+  - {name: FLIP_Y, bit: 15, description: "P3D_SPR_ARG_FLIP_Y (0x8000): vertical flip"}
+notes:
+  - "Particle.arg uses the same bit layout plus P3D_PARTICLE_ARG_INACTIVE = 0xFFFF to skip an inactive particle."
 ---
 kind: bitfield
 name: p3d_layer_flags
-title: "Layer.flags (u8)"
+title: "Layer.flags / GpuClientArgs.flags (u8)"
 width: 8
 output: [svg]
 fields:
-  - {name: RSVD,      bit: 7, reserved: true}
-  - {name: HALF_RES,  bit: 6, description: "Evaluate every 2nd pixel"}
-  - {name: DROPPABLE, bit: 5, description: "Skip under overload"}
-  - {name: BLEND,     bit: 4, description: "Enable LUT blending"}
-  - {name: WRAP_Y,    bit: 3, description: "Wrap Y"}
-  - {name: WRAP_X,    bit: 2, description: "Wrap X"}
-  - {name: OPAQUE,    bit: 1, description: "Skip colorkey"}
-  - {name: ACTIVE,    bit: 0, description: "Layer active"}
-
----
-kind: bitfield
-name: p3d_asset_flags
-title: "AssetDesc.flags (u8)"
-width: 8
-output: [svg]
-fields:
-  - {name: RSVD, bits:[7,3], reserved: true}
-  - {name: KIND, bits:[2,0], description: "0=FRAME, 1=TILESET, 2=MAP, 3=BITMAP"}
-
+  - {name: ACTIVE, bit: 0, description: "P3D_LAYER_FLAG_ACTIVE (0x01): layer/element active"}
+  - {name: OPAQUE, bit: 1, description: "P3D_LAYER_FLAG_OPAQUE (0x02): opaque output; 0 = colorkey 0"}
+  - {name: WRAP_X, bit: 2, description: "P3D_LAYER_FLAG_WRAP_X (0x04): wrap/tile on X (bitmap, tilemap)"}
+  - {name: WRAP_Y, bit: 3, description: "P3D_LAYER_FLAG_WRAP_Y (0x08): wrap/tile on Y (bitmap, tilemap)"}
+  - {name: RSVD4, bit: 4, reserved: true}
+  - {name: TM_SCROLL_VERT, bit: 5, description: "P3D_LAYER_FLAG_TM_SCROLL_VERT (0x20): sh_tilemap_scroll: 1 = per-column Y scroll, 0 = per-row X scroll"}
+  - {name: TM_SCROLL_PER_LINE, bit: 6, description: "P3D_LAYER_FLAG_TM_SCROLL_PER_LINE (0x40): sh_tilemap_scroll (X): 1 = shift per line, 0 = per 8 lines"}
+  - {name: TM_PASS_HIGH, bit: 7, description: "P3D_LAYER_FLAG_TM_PASS_HIGH (0x80): sh_tilemap: 1 = foreground pass (P3D_TILE_FLAG_PRIO), 0 = background"}
+notes:
+  - "GpuClientArgs.flags uses the same mask. shift_tbl lives in Layer.shift_tbl; direct calls to sh_bitmap/sh_floor/sh_tilemap_scroll do not initialize it."
 ---
 kind: bitfield
 name: p3d_character
-title: "Character Encoding (u16)"
+title: "Text Cell / Character Encoding (u16)"
 width: 16
 output: [svg]
 fields:
-  - {name: FG,   bits:[15,12], description: "Foreground color"}
-  - {name: BG,   bits:[11,8],  description: "Background color"}
-  - {name: CHAR, bits:[7,0],   description: "Character code"}
+  - {name: CHAR, bits: [7, 0], description: "P3D_TEXT_CHAR_MASK (0x00FF): character code"}
+  - {name: BG, bits: [11, 8], description: "P3D_TEXT_BG_MASK (0x0F00) >> P3D_TEXT_BG_SHIFT (8): background color index"}
+  - {name: FG, bits: [15, 12], description: "P3D_TEXT_FG_MASK (0xF000) >> P3D_TEXT_FG_SHIFT (12): foreground color index"}
+notes:
+  - "Pack with P3D_TEXT_CELL_PACK(ch, fg, bg)."
+  - "TableDesc.flags bit 0 = P3D_TEXT_FLAG_TRANSPARENT_BG."
+---
+kind: bitfield
+name: p3d_prim_color
+title: "Line2D.color / Tri2D.color (u16)"
+width: 16
+output: [svg]
+fields:
+  - {name: COLOR, bits: [14, 0], description: "P3D_PRIM_COLOR_MASK (0x7FFF): color index"}
+  - {name: HIDDEN, bit: 15, description: "P3D_PRIM_HIDDEN (0x8000): primitive is skipped"}
+---
+kind: enum
+name: p3d_table_kind
+title: "TableDesc.kind (P3dTableKind)"
+width: 16
+radix: dec
+entries:
+  - {value: 1,  name: TBL_VIEWPORTS, description: "Viewport array"}
+  - {value: 2,  name: TBL_LAYERS,    description: "Layer array"}
+  - {value: 3,  name: TBL_SPRITES,   description: "Sprite array"}
+  - {value: 4,  name: TBL_FRAMES,    description: "FrameDesc array"}
+  - {value: 5,  name: TBL_TILEMAP,   description: "Tilemap (row-major u16 words)"}
+  - {value: 6,  name: TBL_BITMAP,    description: "Bitmap / texture"}
+  - {value: 7,  name: TBL_SHIFTS,    description: "Shift table (i16 per line)"}
+  - {value: 8,  name: TBL_TEXT,      description: "Text buffer (Character[])"}
+  - {value: 9,  name: TBL_FONT,      description: "Font (1 bpp glyph bitmaps)"}
+  - {value: 10, name: TBL_REMAP,     description: "Remap LUT (256 B)"}
+  - {value: 11, name: TBL_BLEND,     description: "2D blend LUT (one whole bank)"}
+  - {value: 12, name: TBL_PALETTE,   description: "Palette preset"}
+  - {value: 13, name: TBL_SHADERS,   description: "Shader pack (design-level)"}
+  - {value: 14, name: TBL_PARTICLES, description: "Particle array"}
+  - {value: 128, name: TBL_USER_BASE, description: "Design-level: user-defined table kinds start here"}
+---
+kind: enum
+name: p3d_fb_format
+title: "GpuClientArgs.fb_fmt (P3dFbFormat)"
+width: 8
+radix: dec
+entries:
+  - {value: 0, name: P3D_FB_FMT_8BPP,  description: "8 bpp"}
+  - {value: 1, name: P3D_FB_FMT_16BPP, description: "16 bpp"}
+  - {value: 2, name: P3D_FB_FMT_4BPP,  description: "4 bpp"}
+  - {value: 3, name: P3D_FB_FMT_2BPP,  description: "2 bpp"}
+  - {value: 4, name: P3D_FB_FMT_1BPP,  description: "1 bpp"}
+---
+kind: enum
+name: p3d_scalar_op
+title: "Scalar math opcodes (P3dScalarOp)"
+width: 8
+radix: dec
+entries:
+  - {value: 0,  name: P3D_OP_SCALAR_ADD,     description: "add"}
+  - {value: 1,  name: P3D_OP_SCALAR_SUB,     description: "sub"}
+  - {value: 2,  name: P3D_OP_SCALAR_SMUL32,  description: "signed 32-bit multiply"}
+  - {value: 3,  name: P3D_OP_SCALAR_UMUL32,  description: "unsigned 32-bit multiply"}
+  - {value: 4,  name: P3D_OP_SCALAR_SDIV16,  description: "signed 16-bit divide"}
+  - {value: 5,  name: P3D_OP_SCALAR_UDIV16,  description: "unsigned 16-bit divide"}
+  - {value: 6,  name: P3D_OP_SCALAR_FDIV16,  description: "fixed-point 16-bit divide"}
+  - {value: 7,  name: P3D_OP_SCALAR_FIX8_MUL, description: "Q8.8 multiply"}
+  - {value: 8,  name: P3D_OP_SCALAR_SMAC32,  description: "signed multiply-accumulate 32-bit"}
+  - {value: 9,  name: P3D_OP_SCALAR_ABS16,   description: "absolute value 16-bit"}
+  - {value: 10, name: P3D_OP_SCALAR_CLAMP16, description: "clamp 16-bit"}
+  - {value: 11, name: P3D_OP_SCALAR_SINCOS,  description: "sine/cosine"}
+---
+kind: enum
+name: p3d_vec3_op
+title: "Vec3 math opcodes (P3dVec3Op)"
+width: 8
+radix: dec
+entries:
+  - {value: 0, name: P3D_OP_VEC3_ADD,    description: "add"}
+  - {value: 1, name: P3D_OP_VEC3_SUB,    description: "sub"}
+  - {value: 2, name: P3D_OP_VEC3_SCALE,  description: "scale"}
+  - {value: 3, name: P3D_OP_VEC3_DOT,    description: "dot product"}
+  - {value: 4, name: P3D_OP_VEC3_CROSS,  description: "cross product"}
+  - {value: 5, name: P3D_OP_VEC3_LEN2,   description: "squared length"}
+  - {value: 6, name: P3D_OP_VEC3_SINCOS, description: "sine/cosine"}
+  - {value: 7, name: P3D_OP_VEC3_ROT3,   description: "3D rotation"}
+---
+kind: enum
+name: p3d_stream_op
+title: "Stream math opcodes (P3dStreamOp)"
+width: 8
+radix: dec
+entries:
+  - {value: 0,  name: P3D_OP_STREAM_ADD,    description: "add"}
+  - {value: 1,  name: P3D_OP_STREAM_SUB,    description: "sub"}
+  - {value: 2,  name: P3D_OP_STREAM_MUL_Q8, description: "Q8 multiply"}
+  - {value: 3,  name: P3D_OP_STREAM_MUL_LO, description: "low-half multiply"}
+  - {value: 4,  name: P3D_OP_STREAM_DIV,    description: "divide"}
+  - {value: 5,  name: P3D_OP_STREAM_SCALE,  description: "scale"}
+  - {value: 6,  name: P3D_OP_STREAM_MAC,    description: "multiply-accumulate"}
+  - {value: 7,  name: P3D_OP_STREAM_ABS,    description: "absolute value"}
+  - {value: 8,  name: P3D_OP_STREAM_CLAMP,  description: "clamp"}
+  - {value: 9,  name: P3D_OP_STREAM_DOT,    description: "dot product"}
+  - {value: 10, name: P3D_OP_STREAM_DIST2,  description: "squared distance"}
