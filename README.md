@@ -45,9 +45,6 @@ The platform combines the flexibility of software with specialised hardware assi
 - [BIOS: Minimal Supervisor — example](./docs/main/docs/16-bios-example.md)
 - [TIME: Hardware System Timer](./docs/main/docs/17-systime-r6.md)
 - [OS: Multitasking](./docs/main/docs/18-multitasking.md) [NOT IMPLEMENTED]`
-- P3D Engine `[NOT IMPLEMENTED]`
-  - [GFX: P3D Engine](./docs/p3de/docs/index.md)
-  - [GFX: P3D Engine](./docs/p3de/docs/index.ru.md)  
 
 ### Magic Sound 2
 
@@ -59,6 +56,7 @@ The platform combines the flexibility of software with specialised hardware assi
 
 - [GFX: Video Subsystem — Programmer's Documentation](./docs/gfx/docs/README.md)
 - [GPU: LX Graphics Processing Unit — Programmer's Documentation](./docs/gpu/docs/README.md)
+- [GFX: P3D Engine](./docs/p3de/docs/index.md)
 
 ## Documentation Build System
 
