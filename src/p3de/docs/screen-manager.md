@@ -3,8 +3,11 @@
 | Version | Date | Changes |
 | --- | --- | --- |
 | 0.1 | 2026-12-07 | Draft: screens, focus, throttling, syscalls |
+| 0.2 | 2026-12-25 | Merged the Screen Manager changes of the architecture document (section 9): display mode per screen, input (stream and state), hot keys, focus-change rules; the panic path is CPU-only; the system block layout is referenced instead of repeated; part of the documentation set |
 
-> **Conventions.** Symbolic names (`SYS_SCR_*`, `DSP_*`, `SCR_*`) get their values in the kernel and BIOS specifications. Timings are Z80 T-states, **estimates to be verified on hardware**. Terms follow the LX BIOS Driver Architecture Specification (v1.2), the driver placement rules (v1.3), the scheduler specification (`18-multitasking`) and the **GPU and Display Controller Drivers Specification** (called *the driver specification* below).
+> **Part of the LX display documentation set.** Map and reading order: [index.md](index.md). Open points and conflicts: [open-issues.md](open-issues.md).
+
+> **Conventions.** Symbolic names (`SYS_SCR_*`, `DSP_*`, `SCR_*`) get their values in the kernel and BIOS specifications. Timings are Z80 T-states, **estimates to be verified on hardware**. Terms follow the LX BIOS Driver Architecture Specification (`15-bios-spec.md`), the driver placement rules, the scheduler specification (`18-multitasking`), the **GPU and Display Controller Drivers Specification** ([gpu-display-drivers.md](gpu-display-drivers.md), called *the driver specification* below) and the system architecture ([display-input-architecture.md](display-input-architecture.md), called *the architecture* below).
 
 ## 1. Purpose and scope
 
@@ -18,19 +21,19 @@ LX-DOS console ----------(same path, an ordinary client)
 kernel (boot, panic, debug) --> system screen (screen 0), same manager
 ```
 
-Out of scope: scene data formats and drawing (libp3d), the GPU packet transport and the display controller (driver specification), keyboard routing, window management.
+Out of scope: scene data formats and drawing (libp3d), the GPU packet transport and the display controller (driver specification), the keyboard driver and key codes (architecture, section 8), window management.
 
 ## 2. Design decisions
 
 | # | Question | Decision |
 | --- | --- | --- |
-| 1 | One display buffer set or one per application? | **One shared double-buffered frame**, owned by the display driver. Only the active screen draws. No per-application buffers |
-| 2 | Does the kernel have its own screen? | **Yes**: the system screen (screen 0), owned by the kernel, with a small table bank, a text window and a font. Display mode is a system setting (`CMD_SET_CONFIG` of the display driver) |
-| 3 | Where does the LX-DOS console draw? | In **its own screen**, as an ordinary client. The kernel never depends on LX-DOS, so panic and debug output work when LX-DOS is dead |
+| 1 | One display buffer set or one per application? | **One shared double-buffered frame**, owned by the display driver. Only the active screen draws. No per-application buffers. The display driver reallocates the frame when the active screen's display mode differs |
+| 2 | Does the kernel have its own screen? | **Yes**: the system screen (screen 0), owned by the kernel, with a small table bank, a text window and a font. The mode of the system screen is an open item ([open-issues.md](open-issues.md), A2). The mode of every other screen is part of its description (section 6) |
+| 3 | Where does the LX-DOS console draw? | In **its own screen**, as an ordinary client. The kernel never depends on LX-DOS, so panic and debug output work when LX-DOS is dead. How a console that renders on the CPU (`gfx2d`) takes part in the frame protocol is open ([open-issues.md](open-issues.md), A3) |
 | 4 | Does an application have a screen? | A graphics application opens one (or more) screens. A text-only program writes to the console and opens none |
 | 5 | Who hands out screen memory? | The **kernel** allocates banks. The application **names** them when it opens a screen. The manager **checks** them. Display buffers belong to the display driver and are never visible to applications |
 | 6 | What happens to requests from inactive screens? | They are accepted and **discarded** without work for the GPU. `present` on an inactive screen sleeps until the next frame (section 7.4) |
-| 7 | Is the graphics library a driver? | No. Three entities: the GPU and display controller are **drivers**; the Screen Manager is a **service driver**; libp3d is a **user library** |
+| 7 | Is the graphics library a driver? | No. Three entities: the GPU and display controller are **drivers**; the Screen Manager is a **service driver**; libp3d is a **user library**. `gfx2d` is also a library and the font service a service driver (architecture, section 1) |
 
 ## 3. Concepts
 
@@ -70,10 +73,10 @@ The memory manager provides a **bank ownership table** (owner task of each bank)
 
 ```c
 struct ScreenDesc {           // 16 bytes, from the application to open()
-    u8  flags;                // b0: HAS_PACK, b1: HAS_PALETTE
+    u8  flags;                // b0: HAS_PACK, b1: HAS_PALETTE, b3..b2: input model (0 none, 1 STREAM, 2 STATE, 3 BOTH)
     u8  table_bank;           // table bank of the scene
     u8  pack_bank;            // shader pack: load-only packet, valid if HAS_PACK
-    u8  _r;
+    u8  mode;                 // DISPLAY_MODE_* id of the screen
     u16 pack_off;
     u16 palette_ptr;          // initial palette in caller memory, valid if HAS_PALETTE
     i16 x, y, w, h;           // region, reserved: must be 0 in v1
@@ -81,6 +84,8 @@ struct ScreenDesc {           // 16 bytes, from the application to open()
 ```
 
 If `HAS_PALETTE` is not set the screen starts with the system default palette. A non-zero region returns `ERR_NOT_SUPPORTED`.
+
+`mode` is a `DISPLAY_MODE_*` id (architecture, section 3); an unknown id returns `ERR_NOT_SUPPORTED`. The palette of the screen has `2^bpp` entries of that mode. The `mode` byte and the input-model bits are proposed in this revision ([open-issues.md](open-issues.md), B3).
 
 | State | Meaning |
 | --- | --- |
@@ -168,9 +173,9 @@ Kernel entry points (resident, not syscalls):
 | `__scr_sys_mode` | A = mode | selects the mode. Leaving `SYS_EXCLUSIVE` returns the focus to the previous screen |
 | `__scr_sys_clear` | none | clears the text window |
 | `__scr_sys_puts` | HL = ASCIIZ, D = row, E = column, B = attribute (fg<<4 or bg) | writes text |
-| `__scr_panic` | HL = ASCIIZ | **polling path**, never returns: takes the GPU (`gpu_wait`, reset if needed), clears, draws, flips (`display_wait_vblank`). Uses no queue and no scheduler |
+| `__scr_panic` | HL = ASCIIZ | **polling path**, never returns. Uses the minimal CPU-only routine of the architecture (section 4: a glyph drawn into a 16 KB 1 bpp buffer through a CPU window, resident in ROM). Uses no GPU, DMA, interrupts, queue or scheduler |
 
-The overlay is one extra GPU call per frame and is limited to a few rows. The text entry of the GPU comes from the libp3d ABI (`P3D_ENTRY_TEXT`).
+The overlay is one extra GPU call per frame and is limited to a few rows. The text entry of the GPU comes from the libp3d ABI (`P3D_ENTRY_TEXT`). The overlay needs a mode that P3D supports (the 8 bpp modes, architecture section 10); in other modes it is not drawn ([open-issues.md](open-issues.md), A2). The panic path replaces the earlier GPU-based one (B2).
 
 ## 9. Focus and activation
 
@@ -179,16 +184,22 @@ The overlay is one extra GPU call per frame and is limited to a few rows. The te
 ```text
 activate(new):
  1. discard the old screen's queue; wait until the GPU is idle and no flip is pending
- 2. load the new screen's palette (display_pal_load from its save area)
- 3. if the new screen's shader pack differs from the loaded one: gpu_load it (compare pack_bank, pack_off)
- 4. active = new; raise the priority of its owner (PRIO_FOCUS) and restore the previous owner's
- 5. send DSP_DEACTIVATED to the old owner and DSP_ACTIVATED to the new one
+ 2. if the new screen's mode differs from the current one: display_set_mode (reallocates and clears the buffers)
+ 3. load the new screen's palette (display_pal_load from its save area)
+ 4. if the new screen's shader pack differs from the loaded one: gpu_load it (compare pack_bank, pack_off)
+ 5. active = new; raise the priority of its owner (PRIO_FOCUS) and restore the previous owner's
+ 6. send DSP_DEACTIVATED to the old owner and DSP_ACTIVATED to the new one
 ```
 
-- The display keeps showing the **last frame of the old screen** until the new owner presents its first frame, so there is no blank flash.
+- When the mode is the same, the display keeps showing the **last frame of the old screen** until the new owner presents its first frame, so there is no blank flash. When the mode differs, `display_set_mode` clears the buffers, so the screen stays blank until the first frame of the new screen.
 - After `DSP_ACTIVATED` the application redraws everything. This is already the normal case, because libp3d redraws the whole frame each time.
 - Initial focus: the first client screen opened when no client screen is active. If the active screen closes, the focus goes to the previously active screen, or to the system screen in `SYS_EXCLUSIVE` if there is none.
-- Key input is routed by the shell. For that it asks the manager which task owns the active screen (`info`).
+- Key input is routed by the manager itself (section 11.1). The shell only sets the hot-key table (section 9.1) and the focus policy.
+
+### 9.1. Hot keys and focus change
+
+- **Hot keys.** A hot key is **absorbed completely**: neither the press nor the release reaches the application. By default `Ctrl+F1 ... F8` select a screen by number if it is open (the numbering of screen ids is an open item, [open-issues.md](open-issues.md), A7). The table `{modifiers, code, action, argument}` is set by the shell and needs `CAP_FOCUS`.
+- **Focus change.** (1) The stream queue is cleared. (2) Keys held at the moment of the switch (including `Ctrl`) are **masked** for the new screen until they are released. (3) An inactive screen sees every key released and an empty stream. (4) A task can read only the keys of its own screen.
 
 ## 10. Palette
 
@@ -196,7 +207,7 @@ The hardware palette is global. It belongs to the active screen.
 
 - Every screen has a **save area** in kernel memory (size from the display driver's capabilities, at most 768 bytes), allocated in `open`. It starts as the application's initial palette or the system default.
 - `palette` writes the save area. If the screen is active it also calls `display_pal_load`.
-- **System entries.** The entries `SYS_PAL_FIRST` to `SYS_PAL_FIRST + SYS_PAL_COUNT - 1` (a ramp of 16) are reserved for the system screen. After every `palette` call the manager restores them in the save area. Applications must not use them for their own colors.
+- **System entries.** The entries `SYS_PAL_FIRST` to `SYS_PAL_FIRST + SYS_PAL_COUNT - 1` (a ramp of 16) are reserved for the system screen. After every `palette` call the manager restores them in the save area. Applications must not use them for their own colors. (In modes with 16 or fewer palette entries this reservation cannot hold: [open-issues.md](open-issues.md), A4.)
 - Activation loads the whole palette once, so it costs one `display_pal_load` per focus change.
 
 ## 11. System calls
@@ -214,21 +225,25 @@ Calls use the scheduler's syscall mechanism (`A` = number, arguments in `HL` and
 | `SYS_SCR_ACTIVATE` | D = id |  | privileged (`CAP_FOCUS`) |
 | `SYS_SCR_INFO` | HL = `ScreenInfo` buffer |  | display mode, active screen id and its owner, frame counter, `user_first`, `vec_count`, ABI version |
 
-The system block written by the manager (layout owned by the libp3d ABI, repeated here for reference):
-
-```c
-struct SysArgs {              // 8 bytes
-    u8  fb_page;              // first bank of the back buffer
-    u8  table_page;           // table bank of the screen
-    u8  screen;               // screen id
-    u8  flags;
-    i16 org_x, org_y;         // region origin, 0 in v1
-};
-```
+The system block written by the manager (8 bytes: back-buffer bank, table bank, screen id, flags, region origin) is defined by the libp3d ABI ([libp3d-architecture.md](libp3d-architecture.md), section 5.1). Its planned extension with the Surface format and pitch is in the architecture, section 10; the two differ, see [open-issues.md](open-issues.md), A1.
 
 **Errors:** `ERR_BAD_PARAMETER` (unknown screen, not owned by the caller, entry below `user_first` or at or above `vec_count`, bank not accepted), `ERR_NO_MEMORY` (no free screen slot), `ERR_NOT_SUPPORTED` (non-zero region), `ERR_WRONG_STATE` (screen closing), `ERR_PERMISSION` (activate without `CAP_FOCUS`).
 
-**Events** (event type `EV_DISPLAY`, a dedicated type, argument is a bit mask): `DSP_RENDERED` 0x01, `DSP_ACTIVATED` 0x02, `DSP_DEACTIVATED` 0x04, `DSP_VBLANK` 0x08 (to sleeping inactive presenters). The scheduler must merge arguments of this type with OR (the sketch overwrites with the last value).
+**Events** (event type `EV_DISPLAY`, a dedicated type, argument is a bit mask): `DSP_RENDERED` 0x01, `DSP_ACTIVATED` 0x02, `DSP_DEACTIVATED` 0x04, `DSP_VBLANK` 0x08 (to sleeping inactive presenters), `DSP_KEY` 0x10 (a key event is waiting for the screen; wakes a sleeping key wait). The scheduler must merge arguments of this type with OR (the sketch overwrites with the last value).
+
+### 11.1. Input
+
+The manager is the only reader of `kbd_get_event` (architecture, decision 7). It applies hot keys first (section 9.1), then delivers each event to the **active screen only**. The input model is chosen per screen in `ScreenDesc.flags` at `open`: `STREAM`, `STATE` or `BOTH`.
+
+|  | Stream (console) | State (polling, Unity style) |
+| --- | --- | --- |
+| Meaning | queue of events or characters, consumed on read | the current key states and the edges of the last frame |
+| Calls | `scr_key_get(id, &e)`, `scr_key_wait(id, &e)` (sleeps) | `scr_key_down(id, code)`, `scr_key_pressed(id, code)`, `scr_key_released(id, code)` |
+
+- The edges of the state model are latched at the frame boundary (`present`): `edges = state xor prev`, so two reads of a key within one frame agree.
+- The stream is one queue of 32 events for the active screen. It is cleared on a focus change.
+- A sleeping `scr_key_wait` is woken by `EV_DISPLAY` with the bit `DSP_KEY` (merged with OR like the others).
+- The call names are those of the architecture. Syscall numbers, registers and the event structure (`key_event_t`, architecture section 8.2) are to be assigned (section 19).
 
 ## 12. Task exit and cleanup
 
@@ -289,6 +304,7 @@ The record path is the price of the simple queue. When it is too expensive, a **
 8. Overlay on and off while the active screen presents; the system palette entries survive `palette` calls.
 9. `__scr_panic` with the GPU busy, with the GPU hung, and with the scheduler stopped.
 10. Two clients alternating focus for a long time, with no leak of slots, queue or save areas.
+11. Input: a hot key is absorbed (press and release); keys held during a focus change are masked until released; state edges agree within a frame; the stream queue is cleared on a focus change; a key wait wakes on `DSP_KEY`.
 
 ## 17. Requirements on other components
 
@@ -298,16 +314,16 @@ The record path is the price of the simple queue. When it is too expensive, a **
 | Memory manager | bank ownership table; banks freed only after `CMD_OWNER_EXIT` returns |
 | libp3d ABI | entry indexes, the client block layout, the system block layout, `P3D_ENTRY_TEXT` |
 | BIOS | the `DRV_FLAG_SERVICE` bit and the `CMD_OWNER_EXIT` code |
-| Display driver | palette entry size in `CMD_GET_CAPS` |
+| Display driver | palette entry size and mode count in `CMD_GET_CAPS`; `display_set_mode`, `display_surface`; palette of `2^bpp` entries |
+| `kbd` driver | event ring read with `kbd_get_event`, and a hook that tells the manager that events are waiting (architecture, section 8) |
 
 ## 18. Deferred
 
 - Several screens visible at once: regions, tiling, z-order and the retention of the regions of screens that skip a frame.
 - Independent frame rates and off-screen surfaces.
-- Display mode per screen. v1 uses one mode for the whole system.
 - A call list in the table bank (one `present` per frame), which removes the queue.
 - Validation of data banks by a libp3d routine.
-- Input routing and a focus-order policy (shell).
+- A focus-order policy (shell). The routing mechanism is in sections 9.1 and 11.1.
 
 ## 19. Open items
 
@@ -315,4 +331,7 @@ The record path is the price of the simple queue. When it is too expensive, a **
 2. The tick rate and the packet time limit used in cleanup.
 3. Whether the scheduler can wake and put to sleep tasks from inside a kernel hook.
 4. The number of the `DRV_FLAG_SERVICE` bit and of `CMD_OWNER_EXIT`.
-5. The layout of a display buffer that is larger than one bank, which changes what `fb_page` means.
+5. Closed: every display buffer is at most 64 KB (architecture, section 3), so `fb_page` stays a single bank number. A taller mode would reopen this.
+6. The mode of the system screen, and the overlay in modes that P3D does not support ([open-issues.md](open-issues.md), A2).
+7. Syscall numbers, registers and the event structure of the input calls (section 11.1).
+8. The remaining conflicts with the architecture are tracked in [open-issues.md](open-issues.md).
