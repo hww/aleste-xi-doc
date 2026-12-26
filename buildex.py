@@ -18,9 +18,16 @@ buildex.py — генератор документации по архитект
     {{ref:NAME}}       ссылка на сущность;  {{ref:NAME.FIELD}} — на поле/код/регистр
     {{const:NAME}}     значение константы
     {{include:path}}   вставка другого .md
+    {{require:path}}   зависимость: спецификация (.yaml) или плагин (.py); в результат не попадает
 
 Команды:
     buildex.py [build] [project ...] [--deploy] [--watch]
+    buildex.py file <doc.md|spec.yaml> -o <out.md> [-I DIR]... [--gen DIR] [--require FILE]... [--lang en|ru] [--deps out.d]
+                                     сборка одного файла без требований к раскладке папок.
+                                     Зависимости объявляются в самом файле:
+                                       .md:    {{require:../hw/regs.yaml}}
+                                       .yaml:  # {{require:common.yaml}}
+                                     require и include ищутся рядом с объявляющим файлом, затем в -I.
     buildex.py kinds                 список сущностей
     buildex.py explain <kind>        схема и пример
     buildex.py new <kind> <name>     заготовка YAML (в stdout)
@@ -127,7 +134,9 @@ def write_if_changed(path, content, produced):
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists() and path.read_text(encoding="utf-8") == content:
         return
-    path.write_text(content, encoding="utf-8")
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")    # атомарно: make -j пишет общий gen/
+    tmp.write_text(content, encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def smart_copy(src, dst, produced):
@@ -1611,7 +1620,7 @@ def register_kind(name, validate, diagram=None, table=None, anchors=None, views=
 
 def register_directive(name, fn):
     """{{name:arg}} в Markdown вызовет fn(arg, ctx, P) и подставит возвращённую строку."""
-    if name in ("ref", "figure", "table", "auto", "const", "include"):
+    if name in ("ref", "figure", "table", "auto", "const", "include", "require"):
         raise ValueError(f"directive '{name}' is built in")
     DIRECTIVES[name] = fn
 
@@ -1634,20 +1643,24 @@ def load_plugins(pdir, label=""):
     for f in sorted(pdir.glob("*.py")):
         if f.name.startswith("_"):
             continue
-        k0, d0 = set(KINDS), set(DIRECTIVES)
-        _CURRENT_PLUGIN[0] = f.resolve()
-        try:
-            spec = importlib.util.spec_from_file_location(f"buildex_plugin_{f.stem}", f)
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            if not hasattr(mod, "register"):
-                raise AttributeError("no register(api) function")
-            mod.register(make_api())
-            PLUGIN_INFO.append((f"{label}{f.name}", sorted(set(KINDS) - k0), sorted(set(DIRECTIVES) - d0)))
-        except Exception as e:                       # плагин не должен ронять сборку
-            PLUGIN_INFO.append((f"{label}{f.name}", None, f"{type(e).__name__}: {e}"))
-        finally:
-            _CURRENT_PLUGIN[0] = None
+        load_plugin(f, label)
+
+
+def load_plugin(f, label=""):
+    k0, d0 = set(KINDS), set(DIRECTIVES)
+    _CURRENT_PLUGIN[0] = f.resolve()
+    try:
+        spec = importlib.util.spec_from_file_location(f"buildex_plugin_{f.stem}", f)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        if not hasattr(mod, "register"):
+            raise AttributeError("no register(api) function")
+        mod.register(make_api())
+        PLUGIN_INFO.append((f"{label}{f.name}", sorted(set(KINDS) - k0), sorted(set(DIRECTIVES) - d0)))
+    except Exception as e:                       # плагин не должен ронять сборку
+        PLUGIN_INFO.append((f"{label}{f.name}", None, f"{type(e).__name__}: {e}"))
+    finally:
+        _CURRENT_PLUGIN[0] = None
 
 
 def print_plugins():
@@ -1729,7 +1742,7 @@ def legacy(spec, P):
 #  Проект
 # =============================================================================
 class Project:
-    def __init__(self, pdir):
+    def __init__(self, pdir, cfg=None):
         self.dir = pdir
         self.name = pdir.name
         self.diag = Diag()
@@ -1738,8 +1751,10 @@ class Project:
         self.anchors = {}
         self.files = {}
         self.lang = "en"
-        cfg = pdir / "buildex.yaml"
-        if cfg.exists():
+        self.gendir = "gen"     # путь к gen/ относительно выходного документа
+        if cfg is None:
+            cfg = pdir / "buildex.yaml"
+        if cfg and cfg.exists():
             try:
                 self.lang = (yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}).get("lang", "en")
             except yaml.YAMLError as e:
@@ -1752,23 +1767,27 @@ def load_specs(P, spec_dir):
     items = []
     files = sorted(list(spec_dir.rglob("*.yaml")) + list(spec_dir.rglob("*.yml")))
     for yml in files:
-        loader = UniqueLoader(yml.read_text(encoding="utf-8"))
-        try:
-            while loader.check_data():
-                data = loader.get_data()
-                line = loader.last_line
-                if data is None:
-                    continue
-                if not isinstance(data, dict):
-                    P.diag.err(f"{yml.name}:{line}", "document is not a mapping")
-                    continue
-                data["_file"], data["_line"] = yml.name, line
-                items.append(data)
-        except yaml.YAMLError as e:
-            P.diag.err(yml.name, f"YAML: {str(e).replace(chr(10), ' ')}")
-        finally:
-            loader.dispose()
+        load_spec_file(P, yml, items)
     return items
+
+
+def load_spec_file(P, yml, items):
+    loader = UniqueLoader(yml.read_text(encoding="utf-8"))
+    try:
+        while loader.check_data():
+            data = loader.get_data()
+            line = loader.last_line
+            if data is None:
+                continue
+            if not isinstance(data, dict):
+                P.diag.err(f"{yml.name}:{line}", "document is not a mapping")
+                continue
+            data["_file"], data["_line"] = yml.name, line
+            items.append(data)
+    except yaml.YAMLError as e:
+        P.diag.err(yml.name, f"YAML: {str(e).replace(chr(10), ' ')}")
+    finally:
+        loader.dispose()
 
 
 def views_of(spec):
@@ -1808,8 +1827,12 @@ class Ctx:
     def __init__(self, P, where, docdir, numbered=True):
         self.P, self.where, self.docdir, self.numbered = P, where, docdir, numbered
         self.count = {"figure": 0, "table": 0}
+        self.incdir = None      # None: {{include}} ищется в docs/ проекта; иначе — от включающего файла
+        self.search = []        # каталоги -I
 
     def rel(self, target):
+        if target.startswith("gen/"):
+            target = posixpath.join(self.P.gendir, target[4:])
         return posixpath.relpath(target, self.docdir or ".")
 
 
@@ -1875,14 +1898,19 @@ def expand(text, ctx, stack=()):
             if not spec or not spec.get("_has_svg"):
                 P.diag.err(ctx.where, f"image {m.group('path')}: " + why(name, "diagram"))
                 return m.group(0)
+            tag = m.group(0)
+            if P.gendir != "gen":
+                tag = f"![{m.group('alt')}]({ctx.rel(f'gen/{name}.svg')})"
             if re.match(r"\n+\*", m.string[m.end():m.end() + 8]):   # подпись уже есть
-                return m.group(0)
+                return tag
             title = spec.get("title", name)
             ctx.count["figure"] += 1 if ctx.numbered else 0
             cap = CAPTIONS[P.lang]["figure"]
             c = f"*{cap} {ctx.count['figure']} — {title}*" if ctx.numbered else f"*{title}*"
-            return f"{m.group(0)}\n\n{c}"
+            return f"{tag}\n\n{c}"
         d, arg = m.group("d"), m.group("arg").strip()
+        if d == "require":      # уже обработана до загрузки спецификаций
+            return ""
         if d == "ref":
             return link(arg)
         if d == "figure":
@@ -1907,7 +1935,7 @@ def expand(text, ctx, stack=()):
                 return arg
             return str(P.consts[arg][0])
         if d == "include":
-            p = (P.dir / "docs" / arg)
+            p = find_file(arg, ctx.incdir or P.dir / "docs", ctx.search)
             if not p.exists():
                 P.diag.err(ctx.where, f"include '{arg}': file not found (looked for {p})")
                 return ""
@@ -1915,14 +1943,19 @@ def expand(text, ctx, stack=()):
             if rp in stack:
                 P.diag.err(ctx.where, f"include cycle at '{arg}'")
                 return ""
-            return expand(p.read_text(encoding="utf-8"), ctx, stack + (rp,))
+            prev = ctx.incdir
+            if prev:
+                ctx.incdir = p.parent
+            res = expand(p.read_text(encoding="utf-8"), ctx, stack + (rp,))
+            ctx.incdir = prev
+            return res
         if d in DIRECTIVES:
             try:
                 return str(DIRECTIVES[d](arg, ctx, P))
             except Exception as e:
                 P.diag.err(ctx.where, f"directive '{d}' failed: {type(e).__name__}: {e}")
                 return m.group(0)
-        P.diag.err(ctx.where, f"unknown directive '{{{{{d}:...}}}}'" + f" (known: {', '.join(sorted(['ref', 'figure', 'table', 'auto', 'const', 'include'] + list(DIRECTIVES)))})")
+        P.diag.err(ctx.where, f"unknown directive '{{{{{d}:...}}}}'" + f" (known: {', '.join(sorted(['ref', 'figure', 'table', 'auto', 'const', 'include', 'require'] + list(DIRECTIVES)))})")
         return m.group(0)
 
     def legacy_repl(m):
@@ -1938,7 +1971,7 @@ def expand(text, ctx, stack=()):
             return expand("{{" + "figure:" + rel[:-4] + "}}", ctx, stack)
         return expand("{{" + "include:" + rel + "}}", ctx, stack)
 
-    out = COMBINED.sub(repl, text)
+    out = COMBINED.sub(repl, REQ_LINE.sub("", text))
     if not stack:
         out = out.replace("\x00L\x00", "{{").replace("\x00I\x00", "[include]").replace("\x00S\x00", "[insert]")
     return out
@@ -1947,30 +1980,8 @@ def expand(text, ctx, stack=()):
 # =============================================================================
 #  Сборка проекта
 # =============================================================================
-def build_project(pdir):
-    P = Project(pdir)
-    print(f"\n=== {P.name} ===  (buildex {VERSION}, {Path(__file__).resolve()})")
-    spec_dir, docs_dir = pdir / "spec", pdir / "docs"
-    out_docs = OUT / P.name / "docs"
-    gen_src = docs_dir / "gen"          # сгенерированное лежит рядом с исходником
-    gen_out = out_docs / "gen"
-    imgs_in, imgs_out = docs_dir / "images", out_docs / "images"
-    produced = set()                    # все файлы, которые должны остаться (и в src/gen, и в out/)
-
-    def emit_pair(rel_name, content):
-        write_if_changed(gen_src / rel_name, content, produced)
-        write_if_changed(gen_out / rel_name, content, produced)
-
-    # 0. плагины проекта (src/<проект>/plugins/*.py); глобальные уже загружены
-    load_plugins(pdir / "plugins", label=f"{P.name}/")
-    print_plugins()
-
-    # 1. загрузка
-    items = load_specs(P, spec_dir) if spec_dir.exists() else []
-    for it in items:
-        P.files[it["_file"]] = P.files.get(it["_file"], 0) + 1
-    print(f"  specs: " + (", ".join(f"{f} ({c})" for f, c in sorted(P.files.items())) or f"none found in {spec_dir}"))
-    print(f"  output: {out_docs}  (gen/ inside)")
+def compile_specs(P, items, emit):
+    """Регистрация, проверка и отрисовка сущностей. emit(имя_файла, текст) пишет в gen/."""
     for s in items:
         legacy(s, P)
         nm, kd = s.get("name"), s.get("kind")
@@ -2020,26 +2031,69 @@ def build_project(pdir):
                 P.diag.err(W_(s), "diagram could not be generated")
             if svg:
                 s["_has_svg"] = True
-                emit_pair(f"{nm}.svg", svg)
+                emit(f"{nm}.svg", svg)
             if tbl is not None:
                 s["_table_md"] = tbl
-    if P.diag.errors:
-        P.diag.report()
-        return False
+    return not P.diag.errors
 
+
+def emit_pages(P, emit):
     # NAME.md — таблица (или рисунок, если таблицы нет); index.md — список всего
-    gctx = Ctx(P, "gen", "gen", numbered=False)
+    gctx = Ctx(P, "gen", P.gendir, numbered=False)
     for nm, s_ in sorted(P.REG.items()):
         gctx.where = f"gen/{nm}.md"
         title = s_.get("title", nm)
         body = s_["_table_md"] if "_table_md" in s_ else f"![{title}]({nm}.svg)\n"
-        emit_pair(f"{nm}.md", expand(f"**{title}**\n\n{body}", gctx))
+        emit(f"{nm}.md", expand(f"**{title}**\n\n{body}", gctx))
     idx = "# Specification index\n\n"
     for kd in KINDS:
         group = [(nm, s_) for nm, s_ in sorted(P.REG.items()) if s_["kind"] == kd]
         if group:
             idx += f"## {kd}\n\n" + "".join(f"- [{s_.get('title', nm)}]({nm}.md) — `{nm}`\n" for nm, s_ in group) + "\n"
-    emit_pair("index.md", idx)
+    emit("index.md", idx)
+
+
+def build_project(pdir):
+    P = Project(pdir)
+    print(f"\n=== {P.name} ===  (buildex {VERSION}, {Path(__file__).resolve()})")
+    spec_dir, docs_dir = pdir / "spec", pdir / "docs"
+    out_docs = OUT / P.name / "docs"
+    gen_src = docs_dir / "gen"          # сгенерированное лежит рядом с исходником
+    gen_out = out_docs / "gen"
+    imgs_in, imgs_out = docs_dir / "images", out_docs / "images"
+    produced = set()                    # все файлы, которые должны остаться (и в src/gen, и в out/)
+
+    def emit_pair(rel_name, content):
+        write_if_changed(gen_src / rel_name, content, produced)
+        write_if_changed(gen_out / rel_name, content, produced)
+
+    # 0. плагины проекта (src/<проект>/plugins/*.py); глобальные уже загружены
+    load_plugins(pdir / "plugins", label=f"{P.name}/")
+    required = {}
+    for f in sorted(docs_dir.rglob("*.md")) + sorted(spec_dir.rglob("*.y*ml")):
+        if gen_src in f.parents:
+            continue
+        for dep in collect_requires(f, P.diag, [docs_dir])[1:]:
+            required[dep.resolve()] = dep
+    for path, dep in required.items():
+        if dep.suffix.lower() == ".py" and path.parent not in ((ROOT / "plugins").resolve(), (pdir / "plugins").resolve()):
+            load_plugin(path, label=f"{P.name}: ")
+    print_plugins()
+
+    # 1. загрузка
+    items = load_specs(P, spec_dir) if spec_dir.exists() else []
+    loaded = {f.resolve() for f in spec_dir.rglob("*.y*ml")}
+    for path, dep in required.items():
+        if dep.suffix.lower() in (".yaml", ".yml") and path not in loaded:
+            load_spec_file(P, dep, items)
+    for it in items:
+        P.files[it["_file"]] = P.files.get(it["_file"], 0) + 1
+    print(f"  specs: " + (", ".join(f"{f} ({c})" for f, c in sorted(P.files.items())) or f"none found in {spec_dir}"))
+    print(f"  output: {out_docs}  (gen/ inside)")
+    if not compile_specs(P, items, emit_pair):
+        P.diag.report()
+        return False
+    emit_pages(P, emit_pair)
     # зеркалим images -> out/docs/images (по md5)
     sync_tree(imgs_in, imgs_out, produced)
 
@@ -2075,6 +2129,143 @@ def build_project(pdir):
     ok = not P.diag.errors
     print(f"  {'✅' if ok else '❌'} {len(P.REG)} entities, {len(P.diag.warnings)} warning(s), {len(P.diag.errors)} error(s)")
     return ok
+
+
+# =============================================================================
+#  Сборка одного файла с явными зависимостями
+# =============================================================================
+REQ_MD = re.compile(r"(?<!\\)\{\{\s*require\s*:\s*([^{}]+?)\s*\}\}")
+REQ_YAML = re.compile(r"^[ \t]*#.*?\{\{\s*require\s*:\s*([^{}]+?)\s*\}\}", re.M)
+REQ_LINE = re.compile(r"^[ \t]*\{\{\s*require\s*:[^{}]+\}\}[ \t]*\n", re.M)     # строка целиком
+_INCLUDES = re.compile(r"(?<!\\)\{\{\s*include\s*:\s*([^{}]+?)\s*\}\}|(?<!\\)\[(?:include|insert)\]\(([^)]+)\)")
+
+
+def find_file(name, base, search=()):
+    """Как #include "..." в C: сначала рядом с объявляющим файлом, затем в каталогах -I."""
+    for d in (base, *search):
+        p = Path(d) / name
+        if p.is_file():
+            return p
+    return Path(base) / name
+
+
+def collect_requires(src, diag, search=()):
+    """Обходит src, его require и include. Возвращает все найденные файлы (src — первый)."""
+    found, seen = [], set()
+
+    def visit(f, where):
+        f = Path(os.path.normpath(f))
+        if f.resolve() in seen:
+            return
+        if not f.is_file():
+            diag.err(where, f"required file not found: {f}" + (f" (also searched: {', '.join(map(str, search))})" if search else ""))
+            return
+        seen.add(f.resolve())
+        found.append(f)
+        ext = f.suffix.lower()
+        if ext == ".md":
+            text = f.read_text(encoding="utf-8")
+            for m in REQ_MD.finditer(text):
+                visit(find_file(m.group(1), f.parent, search), str(f))
+            for m in _INCLUDES.finditer(text):
+                arg = m.group(1) or m.group(2)
+                p = find_file(arg, f.parent, search)
+                if not arg.startswith(("gen/", "./gen/")) and p.is_file():
+                    visit(p, str(f))
+        elif ext in (".yaml", ".yml"):
+            for m in REQ_YAML.finditer(f.read_text(encoding="utf-8")):
+                visit(find_file(m.group(1), f.parent, search), str(f))
+
+    visit(src, str(src))
+    return found
+
+
+def write_depfile(path, target, deps):
+    """Depfile в формате make (как у gcc -MD -MP): цель, её входы и пустые правила для входов."""
+    def q(p):
+        return str(p).replace("$", "$$").replace("#", "\\#").replace(" ", "\\ ")
+
+    names = list(dict.fromkeys(q(os.path.relpath(d)) for d in deps))
+    text = f"{q(target)}: {' '.join(names)}\n" + "".join(f"\n{d}:\n" for d in names)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def build_file(src, out, depfile=None, search=(), gen=None, lang="en", preload=()):
+    src, out = Path(src), Path(out)
+    gen = Path(gen) if gen else out.parent / "gen"
+    ext = src.suffix.lower()
+    if ext not in (".md", ".yaml", ".yml") or out.suffix.lower() != ".md":
+        print("❌ expected: file <doc.md|spec.yaml> -o <out.md>", file=sys.stderr)
+        return False
+    if src.resolve() == out.resolve():
+        print("❌ output would overwrite the source file", file=sys.stderr)
+        return False
+
+    diag = Diag()
+    files = collect_requires(src, diag, search)
+    for extra in preload:       # --require: общие зависимости из командной строки (как gcc -include)
+        seen = {f.resolve() for f in files}
+        files += [f for f in collect_requires(Path(extra), diag, search) if f.resolve() not in seen]
+    P = Project(src.parent, cfg=False)
+    P.lang = lang
+    P.gendir = Path(os.path.relpath(gen, out.parent)).as_posix()
+    P.diag.errors += diag.errors
+
+    PLUGIN_INFO.clear()
+    for f in files:
+        if f.suffix.lower() == ".py":
+            load_plugin(f.resolve())
+    for name, kinds, extra in PLUGIN_INFO:
+        if kinds is None:
+            P.diag.err(f"plugin {name}", extra)
+
+    items = []
+    for f in files:
+        if f.suffix.lower() in (".yaml", ".yml"):
+            P.files[f.name] = P.files.get(f.name, 0) + 1
+            load_spec_file(P, f, items)
+
+    produced = set()
+
+    def emit(name, content):
+        write_if_changed(gen / name, content, produced)
+
+    if compile_specs(P, items, emit):
+        emit_pages(P, emit)
+        ctx = Ctx(P, str(src), "")
+        ctx.incdir, ctx.search = src.parent, search
+        if ext == ".md":
+            text = src.read_text(encoding="utf-8")
+        else:                                   # спецификация: показать всё, что объявлено в ней самой
+            own = [s["name"] for s in items if s["_file"] == src.name and s.get("name") in P.REG]
+            text = "".join(f"## {P.REG[nm].get('title', nm)}\n\n{{{{auto:{nm}}}}}\n\n" for nm in own)
+        expanded = expand(text, ctx)
+
+        # локальные картинки переезжают вместе с документом и тоже считаются входами
+        for m in MD_IMG.finditer(_CODE_SPANS.sub("", expanded)):
+            raw = m.group(1).strip()
+            rel = urllib.parse.unquote(raw.split()[0].strip("<>").split("#")[0].split("?")[0]) if raw else ""
+            if not rel or rel.startswith(("http:", "https:", "data:")) or (out.parent / rel).resolve() in produced \
+                    or not (src.parent / rel).is_file():
+                continue
+            files.append(src.parent / rel)
+            if os.path.isabs(rel) or os.path.normpath(rel).startswith(".."):
+                P.diag.warn(str(src), f"image '{rel}' is outside the document folder, not copied")
+            else:
+                smart_copy(src.parent / rel, out.parent / rel, produced)
+        check_images(expanded, str(src), Path("."), src.parent, out.parent, P)
+
+    P.diag.report()
+    if P.diag.errors:
+        return False
+    write_if_changed(out, expanded, produced)
+    os.utime(out)                # make сравнивает время: цель должна стать новее входов
+    if depfile:
+        write_depfile(depfile, out, files + [Path(__file__)])
+    print(f"✅ {src} -> {out}  ({len(P.REG)} entities)")
+    return True
 
 
 def deploy():
@@ -2265,6 +2456,15 @@ def main(argv=None):
     b.add_argument("projects", nargs="*")
     b.add_argument("--deploy", action="store_true", help="после сборки скопировать out/ в docs/")
     b.add_argument("--watch", action="store_true", help="пересобирать при изменении файлов")
+    fl = sub.add_parser("file", help="собрать один файл (.md или .yaml)")
+    fl.add_argument("src")
+    fl.add_argument("-o", "--output", required=True, help="выходной .md (gen/ создаётся рядом)")
+    fl.add_argument("--deps", help="записать depfile для make")
+    fl.add_argument("-I", dest="search", action="append", default=[], metavar="DIR", help="где искать require и include")
+    fl.add_argument("--gen", metavar="DIR", help="куда класть рисунки и таблицы (по умолчанию gen/ рядом с --output)")
+    fl.add_argument("--require", dest="preload", action="append", default=[], metavar="FILE",
+                    help="зависимость для документа, не объявленная в нём самом")
+    fl.add_argument("--lang", choices=sorted(CAPTIONS), default="en", help="язык подписей")
     sub.add_parser("kinds", help="список сущностей")
     e = sub.add_parser("explain", help="схема и пример для сущности")
     e.add_argument("kind")
@@ -2272,9 +2472,11 @@ def main(argv=None):
     nw.add_argument("kind")
     nw.add_argument("name")
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or argv[0] not in ("build", "kinds", "explain", "new", "-h", "--help"):
+    if not argv or argv[0] not in ("build", "file", "kinds", "explain", "new", "-h", "--help"):
         argv = ["build"] + argv
     a = ap.parse_args(argv)
+    if a.cmd == "file":
+        return 0 if build_file(a.src, a.output, a.deps, a.search, a.gen, a.lang, a.preload) else 1
     if a.cmd in ("kinds", "explain", "new"):
         load_plugins(ROOT / "plugins")
     if a.cmd == "kinds":

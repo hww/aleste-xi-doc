@@ -1,41 +1,41 @@
 # LX-GPU
 
-Графический сопроцессор для Z80.
+A programmable 2D graphics coprocessor for the Z80. It has a 16-bit microcore, four logical pixel channels (SRC, DST, STM, plus reserved), a word-level cache, and five pixel formats (1, 2, 4, 8, 16 bpp). Designed to be simple, programmable, and cheap in FPGA resources — not fast. Memory is the bottleneck; everything else is kept small.
 
-Программируемое микроядро с 32-битными микроинструкциями, тремя каналами
-доступа к памяти (SRC, DST, STM), пиксельными форматами 1/4/8/16 bpp и
-pass-through режимами. Микрокод загружается пакетами; обмен с CPU — через
-MMIO.
+## Architecture
 
-## Состав
+- [Philosophy](00_history.md) — the philosophy of programmable graphics.
+- [Microinstruction](01_architecture.md) — microinstruction format, ALU, control, operand map, register file, pixel formats, loader, reference loops.
+- [Registers](02_registers.md) — GPRs, system registers, pixel engine channels, DATA.
+- [Channels V1](02_channels_v1.md) — GPRs, system registers, pixel engine channels, DATA (version 1).
+- [Channels V2](02_channels_v2.md) — GPRs, system registers, pixel engine channels, DATA (version 2).
+- [Instruction format](03_isa.md) — instruction format, ALU/CTRL opcodes, conditions.
+- [Memory map](04_memory.md) — memory map, ROM, cache, Wishbone.
+- [Pixel engine](05_pixel_engine.md) — pixel formats, index/step, pixel path, timing.
+- [Cache](06_gpu_cache.md) — cache structure, FSM.
+- [FPGA top](07_fpga_top.md) — block diagram, execution protocol.
+- [User Guide](08_guide.md) — user guide.
+- [Retro GFX](09_retro_gfx_rev2.md) - retro graphics effects: technical reference
 
-```
-memory.*          — 16-битная память (обёртка над uint8_t*)
-pixel_buffer.*    — кэш из 4 записей (SRC / DST / STM / RSV)
-pixel_packer.*    — упаковка/распаковка пикселей по fmt
-addr_packer.*     — пиксельный индекс → word-адрес + позиция
-gpu.*             — микроядро: ALU, управление, операнды, порты
-gpu_mmio.*        — регистры для CPU
-main.cpp          — тесты
-```
+## Testing
 
-## Сборка и запуск
+- [Demo Scenario](./10_demo_sceenario.md) - GPU Demo and Benchmark Scenario.
+- [Demo Source Code](https://github.com/hww/aleste-xi-bio.../main/dos/demo) - The source code of the demo.
 
-```bash
-make
-./lx-gpu
-```
+## Architecture (Russian)
 
-`make` собирает симулятор, `./lx-gpu` прогоняет набор тестов и печатает
-`ALL PASS` или `SOME FAIL`.
+- [История](00_history.ru.md) — the philosophy of programmable graphics.
+- [Руководтсво пользователя](08_guide.ru.md) — user guide.
 
-## Тесты
+## What is intentionally not done
 
-`main.cpp` содержит тесты на адресацию, заливку, копирование спрайтов
-(4 и 8 bpp), циклы, смену страницы, pass-through режимы, 1 bpp, аффинную
-выборку, флаги, условия, умножение, `SHADOW`/`CALL`/`RET`, `JMPR`,
-специальные операнды и MMIO.
+- Hardware scrolling, page flip.
+- Saturation (`ADDS`/`SUBS`), `MIN`/`MAX`.
+- The combiner (`COMB`), `SKIP_IF_Z`, `SETMASK`, pixel mask.
+- Bit-plane layers.
 
-## Документация
+Blending and proportional mixing are done with shifts. Multiplication lives in the ALU, not in a separate unit.
 
-Архитектура и детали — в `01_architecture.md` и `02_pixel_buffer.md`.
+## Status
+
+Architecture stable. Next steps: clipping microcode, affine microcode, YAML consistency, integration with the host emulator (`machine.cpp`), then RTL.
