@@ -8,6 +8,8 @@
 *.aux
 *.bbl
 
+.deps
+
 # Generated
 gen/*
 images/*/
