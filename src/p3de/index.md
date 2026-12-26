@@ -95,9 +95,9 @@ The architecture says that detailed specifications are written from it. Until th
 
 | Document | Where | Used for |
 | --- | --- | --- |
-| BIOS Specification (`15-bios-spec.md`) | `../../main/docs/15-bios-spec.md` | driver architecture: VTable and slot entries, states, errors, calling convention |
-| MMU API (`08-mmu-api.md`) | `../../main/docs/08-mmu-api.md` | banks and mapping |
-| GPU Memory (`04_memory.md`) | `../../gpu/docs/04_memory.md` | GPU memory layout |
+| BIOS Specification (`15-bios-spec.md`) | `../../main/15-bios-spec.md` | driver architecture: VTable and slot entries, states, errors, calling convention |
+| MMU API (`08-mmu-api.md`) | `../../main/08-mmu-api.md` | banks and mapping |
+| GPU Memory (`04_memory.md`) | `../../gpu/04_memory.md` | GPU memory layout |
 | Scheduler specification (`18-multitasking`) | not linked | tasks, events, syscalls |
 | Driver placement rules | not linked | where driver code and data live |
 | Hardware specification | not linked | ports, registers, interrupt numbers |

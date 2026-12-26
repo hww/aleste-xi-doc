@@ -10,7 +10,6 @@
 
 # Generated
 gen/*
-out/
 images/*/
 !images/*/.gitkeep
 

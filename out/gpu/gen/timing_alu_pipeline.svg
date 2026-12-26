@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="983" height="554" viewBox="0 0 983 554">
+<defs>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<rect width="6" height="6" fill="#FFFFFF"/><line x1="0" y1="0" x2="0" y2="6" stroke="#B0B0B0" stroke-width="2"/></pattern>
+<pattern id="xpat" width="8" height="8" patternUnits="userSpaceOnUse">
+<rect width="8" height="8" fill="#FFFFFF"/><path d="M0 0L8 8M8 0L0 8" stroke="#C07070" stroke-width="1"/></pattern>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+<path d="M0 0L10 5L0 10z" fill="#000000"/></marker>
+</defs>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.m{font-family:ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace}</style>
+<rect width="983" height="554" fill="#FFFFFF"/>
+<text x="32" y="38" font-size="22" font-weight="700" fill="#000000">ALU instruction in F -&gt; D -&gt; X pipeline (D reads regfile, X computes &amp; writes back)</text>
+<text x="32" y="62" font-size="14" fill="#555555">5 ticks</text>
+<line x1="118" y1="108" x2="118" y2="526" stroke="#CCCCCC" stroke-width="1"/>
+<text x="154" y="100" font-size="11" text-anchor="middle" fill="#666666" class="m">T1</text>
+<line x1="190" y1="108" x2="190" y2="526" stroke="#CCCCCC" stroke-width="1"/>
+<text x="226" y="100" font-size="11" text-anchor="middle" fill="#666666" class="m">T2</text>
+<line x1="262" y1="108" x2="262" y2="526" stroke="#CCCCCC" stroke-width="1"/>
+<text x="298" y="100" font-size="11" text-anchor="middle" fill="#666666" class="m">T3</text>
+<line x1="334" y1="108" x2="334" y2="526" stroke="#CCCCCC" stroke-width="1"/>
+<text x="370" y="100" font-size="11" text-anchor="middle" fill="#666666" class="m">T4</text>
+<line x1="406" y1="108" x2="406" y2="526" stroke="#CCCCCC" stroke-width="1"/>
+<text x="442" y="100" font-size="11" text-anchor="middle" fill="#666666" class="m">T5</text>
+<line x1="478" y1="108" x2="478" y2="526" stroke="#CCCCCC" stroke-width="1"/>
+<text x="106" y="140" font-size="13" text-anchor="end" fill="#000000" font-weight="700" class="m">clk</text>
+<path d="M118 149 L118 121 L154 121 L154 149 L190 149 M190 149 L190 121 L226 121 L226 149 L262 149 M262 149 L262 121 L298 121 L298 149 L334 149 M334 149 L334 121 L370 121 L370 149 L406 149 M406 149 L406 121 L442 121 L442 149 L478 149" fill="none" stroke="#000000" stroke-width="2"/>
+<text x="106" y="186" font-size="13" text-anchor="end" fill="#000000" font-weight="700" class="m">fu_pc</text>
+<polygon points="124,167 184,167 190,181 184,195 124,195 118,181" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="154" y="185.2" font-size="12" text-anchor="middle" fill="#000000">100</text>
+<polygon points="196,167 256,167 262,181 256,195 196,195 190,181" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="226" y="185.2" font-size="12" text-anchor="middle" fill="#000000">101</text>
+<polygon points="268,167 328,167 334,181 328,195 268,195 262,181" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="298" y="185.2" font-size="12" text-anchor="middle" fill="#000000">102</text>
+<polygon points="340,167 400,167 406,181 400,195 340,195 334,181" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="370" y="185.2" font-size="12" text-anchor="middle" fill="#000000">103</text>
+<polygon points="412,167 472,167 478,181 472,195 412,195 406,181" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="442" y="185.2" font-size="12" text-anchor="middle" fill="#000000">104</text>
+<text x="106" y="232" font-size="13" text-anchor="end" fill="#000000" font-weight="700" class="m">ir_i</text>
+<polygon points="124,213 184,213 190,227 184,241 124,241 118,227" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="154" y="231.2" font-size="12" text-anchor="middle" fill="#000000">----</text>
+<polygon points="196,213 256,213 262,227 256,241 196,241 190,227" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="226" y="230.5" font-size="10" text-anchor="middle" fill="#000000">ADD R5,R7</text>
+<polygon points="268,213 328,213 334,227 328,241 268,241 262,227" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="298" y="230.8" font-size="11" text-anchor="middle" fill="#000000">NEXT_INS</text>
+<polygon points="340,213 400,213 406,227 400,241 340,241 334,227" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="370" y="231.2" font-size="12" text-anchor="middle" fill="#000000">-</text>
+<polygon points="412,213 472,213 478,227 472,241 412,241 406,227" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="442" y="231.2" font-size="12" text-anchor="middle" fill="#000000">-</text>
+<text x="106" y="278" font-size="13" text-anchor="end" fill="#000000" font-weight="700" class="m">x_ins_r</text>
+<polygon points="124,259 184,259 190,273 184,287 124,287 118,273" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="154" y="277.2" font-size="12" text-anchor="middle" fill="#000000">----</text>
+<polygon points="196,259 256,259 262,273 256,287 196,287 190,273" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="226" y="277.2" font-size="12" text-anchor="middle" fill="#000000">----</text>
+<polygon points="268,259 328,259 334,273 328,287 268,287 262,273" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="298" y="276.5" font-size="10" text-anchor="middle" fill="#000000">ADD R5,R7</text>
+<polygon points="340,259 400,259 406,273 400,287 340,287 334,273" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="370" y="276.9" font-size="11" text-anchor="middle" fill="#000000">NEXT_INS</text>
+<polygon points="412,259 472,259 478,273 472,287 412,287 406,273" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="442" y="277.2" font-size="12" text-anchor="middle" fill="#000000">-</text>
+<text x="106" y="324" font-size="13" text-anchor="end" fill="#000000" font-weight="700" class="m">rf_opa</text>
+<polygon points="124,305 184,305 190,319 184,333 124,333 118,319" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="154" y="323.2" font-size="12" text-anchor="middle" fill="#000000">----</text>
+<polygon points="196,305 256,305 262,319 256,333 196,333 190,319" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="226" y="323.2" font-size="12" text-anchor="middle" fill="#000000">----</text>
+<polygon points="268,305 328,305 334,319 328,333 268,333 262,319" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="298" y="323.2" font-size="12" text-anchor="middle" fill="#000000">R5</text>
+<polygon points="340,305 400,305 406,319 400,333 340,333 334,319" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="370" y="323.2" font-size="12" text-anchor="middle" fill="#000000">-</text>
+<polygon points="412,305 472,305 478,319 472,333 412,333 406,319" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="442" y="323.2" font-size="12" text-anchor="middle" fill="#000000">-</text>
+<text x="106" y="370" font-size="13" text-anchor="end" fill="#000000" font-weight="700" class="m">rf_opb</text>
+<polygon points="124,351 184,351 190,365 184,379 124,379 118,365" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="154" y="369.2" font-size="12" text-anchor="middle" fill="#000000">----</text>
+<polygon points="196,351 256,351 262,365 256,379 196,379 190,365" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="226" y="369.2" font-size="12" text-anchor="middle" fill="#000000">----</text>
+<polygon points="268,351 328,351 334,365 328,379 268,379 262,365" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="298" y="369.2" font-size="12" text-anchor="middle" fill="#000000">R7</text>
+<polygon points="340,351 400,351 406,365 400,379 340,379 334,365" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="370" y="369.2" font-size="12" text-anchor="middle" fill="#000000">-</text>
+<polygon points="412,351 472,351 478,365 472,379 412,379 406,365" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="442" y="369.2" font-size="12" text-anchor="middle" fill="#000000">-</text>
+<text x="106" y="416" font-size="13" text-anchor="end" fill="#000000" font-weight="700" class="m">alu_result</text>
+<polygon points="124,397 184,397 190,411 184,425 124,425 118,411" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="154" y="415.2" font-size="12" text-anchor="middle" fill="#000000">----</text>
+<polygon points="196,397 256,397 262,411 256,425 196,425 190,411" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="226" y="415.2" font-size="12" text-anchor="middle" fill="#000000">----</text>
+<polygon points="268,397 328,397 334,411 328,425 268,425 262,411" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="298" y="415.2" font-size="12" text-anchor="middle" fill="#000000">R5+R7</text>
+<polygon points="340,397 400,397 406,411 400,425 340,425 334,411" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="370" y="415.2" font-size="12" text-anchor="middle" fill="#000000">-</text>
+<polygon points="412,397 472,397 478,411 472,425 412,425 406,411" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="442" y="415.2" font-size="12" text-anchor="middle" fill="#000000">-</text>
+<text x="106" y="462" font-size="13" text-anchor="end" fill="#000000" font-weight="700" class="m">t_rf_wr_en</text>
+<line x1="118" y1="471" x2="190" y2="471" stroke="#000000" stroke-width="2"/>
+<line x1="190" y1="471" x2="262" y2="471" stroke="#000000" stroke-width="2"/>
+<line x1="262" y1="443" x2="334" y2="443" stroke="#000000" stroke-width="2"/>
+<line x1="262" y1="443" x2="262" y2="471" stroke="#000000" stroke-width="2"/>
+<line x1="334" y1="471" x2="406" y2="471" stroke="#000000" stroke-width="2"/>
+<line x1="334" y1="443" x2="334" y2="471" stroke="#000000" stroke-width="2"/>
+<line x1="406" y1="471" x2="478" y2="471" stroke="#000000" stroke-width="2"/>
+<text x="106" y="508" font-size="13" text-anchor="end" fill="#000000" font-weight="700" class="m">mem_R5</text>
+<polygon points="124,489 184,489 190,503 184,517 124,517 118,503" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="154" y="507.2" font-size="12" text-anchor="middle" fill="#000000">oldR5</text>
+<polygon points="196,489 256,489 262,503 256,517 196,517 190,503" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="226" y="507.2" font-size="12" text-anchor="middle" fill="#000000">oldR5</text>
+<polygon points="268,489 328,489 334,503 328,517 268,517 262,503" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="298" y="507.2" font-size="12" text-anchor="middle" fill="#000000">oldR5</text>
+<polygon points="340,489 400,489 406,503 400,517 340,517 334,503" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="370" y="507.2" font-size="12" text-anchor="middle" fill="#000000">R5+R7</text>
+<polygon points="412,489 472,489 478,503 472,517 412,517 406,503" fill="#F2F2F2" stroke="#000000" stroke-width="1.5"/>
+<text x="442" y="507.2" font-size="12" text-anchor="middle" fill="#000000">R5+R7</text>
+</svg>

@@ -1,0 +1,1 @@
+-I src/sm -I src/sm/spec -I plugins --require plugins/connector.py --require src/sm/spec/ms2a_channel.yaml --require src/sm/spec/ms2a_global_map.yaml --require src/sm/spec/ms2c_channel.yaml --require src/sm/spec/ms2c_global_map.yaml --require src/sm/spec/ms2d_channel.yaml --require src/sm/spec/ms2d_global_map.yaml --gen out/sm/gen --lang en

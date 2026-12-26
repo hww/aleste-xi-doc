@@ -14,7 +14,7 @@ Aleste LX explores a design-first approach to retrocomputer development, combini
 
 The platform is built around several fundamental principles:
 
-- **CPU-centric design.** The main processor remains responsible for application logic and general-purpose computation. Hardware accelerators assist the CPU with specific operations that are inefficient to perform in software rather than replacing it with autonomous specialised processors.
+- **CPU-centric design.** The main processor remains responsible for application logic and general-purpose computation. Rather than replacing the CPU with autonomous specialised processors, hardware accelerators assist it with specific operations that are inefficient to perform in software.
 - **Hardware-assisted software.** Specialised hardware provides efficient low-level operations, allowing software to remain flexible while overcoming the performance limitations of an 8-bit processor.
 - **Structured hardware architecture.** Internal components communicate through defined interfaces and system buses, allowing the architecture to evolve without tightly coupling individual subsystems.
 - **Extended memory architecture.** Memory management and address translation extend the capabilities of the processor beyond its native logical address space.
@@ -26,76 +26,82 @@ The platform combines the flexibility of software with specialised hardware assi
 
 ## Aleste LX
 
-- [Terminology](./docs/main/docs/02-terminology.md)
-- [Architecture Overview](./docs/main/docs/03-overview.md)
-- [Legacy: CPC 6128 and Aleste 520EX](./docs/main/docs/04-legacy.md)
-- [I/O: Native and Legacy I/O Map](./docs/main/docs/05-io.md)
-- [RTL: Reference](./docs/main/docs/06-rtl-reference.md)
-- [MMU: Native and Legacy Memory Management](./docs/main/docs/07-mmu.md)
-- [MMU: API](./docs/main/docs/08-mmu-api.md)
-- [SYSCALL: Mode Switching Mechanisms](./docs/main/docs/09-syscall.md)
-- [SYSCALL: Interrupts, Syscalls, Drivers, and Takeover Mode](./docs/main/docs/10-syscall-details.md)
-- [IPC: Mailbox — Legacy RTL Reference](./docs/main/docs/11-ipc.md)
-- [PIC Controller](./docs/main/docs/12-pic-r2.md)
-- [DMA](./docs/main/docs/13-dma.md) [WORK IN GPROGRESS]
-  - [DMA: System DMA](./docs/main/docs/13-sysdma.md)
-  - [DMA: Blitter](./docs/main/docs/13-blitter.md)
-- [AMEB: Modular Expansion Bus](./docs/main/docs/14-ameb.md)
-- [BIOS: Driver Architecture Specification](./docs/main/docs/15-bios-spec.md)
-- [BIOS: Minimal Supervisor — example](./docs/main/docs/16-bios-example.md)
-- [TIME: Hardware System Timer](./docs/main/docs/17-systime-r6.md)
-- [OS: Multitasking](./docs/main/docs/18-multitasking.md) [NOT IMPLEMENTED]`
+- [History](./out/main/01-history.md)
+- [Terminology](./out/main/02-terminology.md)
+- [Architecture Overview](./out/main/03-overview.md)
+- [Legacy: CPC 6128 and Aleste 520EX](./out/main/04-legacy.md)
+- [I/O: Native and Legacy I/O Map](./out/main/05-io.md)
+- [RTL: Reference](./out/main/06-rtl-reference.md)
+- [MMU: Native and Legacy Memory Management](./out/main/07-mmu.md)
+- [MMU: API](./out/main/08-mmu-api.md)
+- [SYSCALL: Mode Switching Mechanisms](./out/main/09-syscall.md)
+- [SYSCALL: Interrupts, Syscalls, Drivers, and Takeover Mode](./out/main/10-syscall-details.md)
+- [IPC: Mailbox — Legacy RTL Reference](./out/main/11-ipc.md)
+- [PIC Controller](./out/main/12-pic-r2.md)
+- [DMA](./out/main/13-dma.md) [WORK IN PROGRESS]
+  - [DMA: System DMA](./out/main/13-sysdma.md)
+  - [DMA: Blitter](./out/main/13-blitter.md)
+- [AMEB: Modular Expansion Bus](./out/main/14-ameb.md)
+- [BIOS: Driver Architecture Specification](./out/main/15-bios-spec.md)
+- [BIOS: Minimal Supervisor — Example](./out/main/16-bios-example.md)
+- [TIME: Hardware System Timer](./out/main/17-systime-r6.md)
+- [OS: Multitasking](./out/main/18-multitasking.md) [NOT IMPLEMENTED]
 
 ### Magic Sound 2
 
-- [SM2: Magic Sound 2 (rev. A)](./docs/sm/docs/lx_ms2_rev_a.md)
-- [SM2: Magic Sound 2 (rev. C)](./docs/sm/docs/lx_ms2_rev_c.md)
-- [SM2: Magic Sound 2 (rev. D)](./docs/sm/docs/lx_ms2_rev_d.md)
+- [SM2: Magic Sound 2 (rev. A)](./out/sm/lx_ms2_rev_a.md)
+- [SM2: Magic Sound 2 (rev. C)](./out/sm/lx_ms2_rev_c.md)
+- [SM2: Magic Sound 2 (rev. D)](./out/sm/lx_ms2_rev_d.md)
 
 ### Graphics and Video
 
-- [GFX: Video Subsystem — Programmer's Documentation](./docs/gfx/docs/README.md)
-- [GPU: LX Graphics Processing Unit — Programmer's Documentation](./docs/gpu/docs/README.md)
-- [GFX: P3D Engine](./docs/p3de/docs/index.md)
+- [GFX: Video Subsystem — Programmer's Documentation](./out/gfx/README.md)
+- [GPU: LX Graphics Processing Unit — Programmer's Documentation](./out/gpu/README.md)
+- [GFX: P3D Engine](./out/p3de/index.md)
 
 ## Documentation Build System
 
-The documentation is not edited directly in the final Markdown files. It is generated from a set of source files using a custom Python build script (`build.py`). This approach allows for automatic diagram generation, dynamic table insertion, and consistent cross-referencing.
+The final Markdown files are not edited directly. They are generated from the sources in `src/` by the `buildex.py` script, driven by `make`. This provides automatic diagram generation, table insertion, and consistent cross-referencing.
+
+Requirements: Python 3, PyYAML (`pip install pyyaml`), and GNU Make.
+
+```sh
+make -j4        # build all projects
+make gpu        # build one project
+make -j4 -k     # keep going if a document fails
+make clean      # remove the build results
+```
 
 ### Directory Structure
 
-The repository is structured to separate source files, generated content, and the final output:
-
 ```text
-├── build.py              # The main build script
-├── src/                  # Source files
-│   ├── <project>/        # e.g., gfx, gpu, main
-│   │   ├── docs/         # Markdown templates
-│   │   │   ├── images/   # Hand-drawn images (e.g., .webp, .png)
-│   │   │   └── gen/      # Generated content (e.g., .svg, .md)
-│   │   └── spec/         # YAML specifications for diagrams and tables
-└── out/                  # Final compiled documents and assets
+├── Makefile
+├── buildex.py
+├── plugins/              # Global plugins
+├── src/
+│   └── <project>/        # gfx, gpu, main, p3de, sm
+│       ├── *.md          # Markdown sources
+│       ├── images/       # Hand-made images
+│       ├── spec/         # YAML specifications
+│       └── buildex.yaml  # Optional: lang: en | ru
+└── out/
+    └── <project>/        # Compiled documents
+        ├── *.md
+        ├── gen/          # Generated diagrams and tables
+        └── images/
 ```
 
 ### How It Works
 
-1. **YAML Specifications (`spec/*.yaml`)**:
-   Diagrams (bitfields, timing, register maps) and data tables are defined in YAML format. This ensures a single source of truth for hardware specifications.
+1. **Specifications** (`spec/*.yaml`) describe bitfields, timing diagrams, register maps, and tables. They are the single source of truth for hardware details.
+2. **Sources** (`*.md`) reference them with directives:
+   - `{{figure:NAME}}`, `{{table:NAME}}`, `{{ref:NAME}}` — a diagram, a table, or a link;
+   - `![](gen/alu.svg)` — a generated image;
+   - `[include](gen/registers.md)` — a generated table;
+   - `![](images/foo.webp)` — a hand-made image.
+3. **Build** — the results are written to `out/<project>/`, together with the generated files and images. Rebuilding affects only the documents whose inputs have changed.
 
-2. **Generation (`docs/gen/`)**:
-   The build script reads the YAML files and generates:
-   - SVG vector graphics (`*.svg`).
-   - Markdown tables (`*.md`).
-   These files are placed in `docs/gen/`, allowing VS Code to display them directly in the editor.
-
-3. **Templating (`docs/*.md`)**:
-   Source Markdown files contain special include tags, such as:
-   - `![](gen/alu.svg)` — inserts a generated image.
-   - `[include](gen/registers.md)` — injects a generated table directly into the text.
-   - `![](images/foo.webp)` — inserts a manually created image.
-
-4. **Assembly (`out/`)**:
-   The build script processes the templates, resolves the `[include]` tags, and writes the final, self-contained Markdown files to `out/`. It also copies all required images into `out/<project>/images/`, ensuring the final directory is ready for publishing.
+Generated files exist only in `out/`, so check diagrams and tables in the compiled documents rather than in the source preview.
 
 ## Reading Order
 
@@ -129,4 +135,3 @@ The CPU remains the primary execution engine. Specialised hardware is introduced
 This creates a platform in which classic 8-bit programming techniques can coexist with modern hardware architecture, structured software interfaces, and advanced development tools.
 
 The objective is not simply to recreate a historical computer, but to explore what an 8-bit Aleste platform can become when designed with modern technology and architectural freedom.
-

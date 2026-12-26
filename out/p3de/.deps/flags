@@ -1,0 +1,1 @@
+-I src/p3de -I src/p3de/spec -I plugins --require plugins/connector.py --require src/p3de/spec/p3d.yaml --gen out/p3de/gen --lang en
