@@ -1,8 +1,8 @@
 """
-Шаблон плагина buildex. Файлы, чьё имя начинается с «_», не загружаются — скопируйте шаблон в
+Шаблон плагина bitloom. Файлы, чьё имя начинается с «_», не загружаются — скопируйте шаблон в
 plugins/<имя>.py (глобально) или src/<проект>/plugins/<имя>.py (только для проекта) и переименуйте.
 
-Плагин получает всё нужное через объект api (ничего импортировать из buildex не нужно):
+Плагин получает всё нужное через объект api (ничего импортировать из bitloom не нужно):
 
   api.register_kind(name, validate, diagram=None, table=None, anchors=None, views=None, order=0, help=None)
   api.register_directive(name, fn)            # {{name:arg}} в Markdown  ->  fn(arg, ctx, P) -> str

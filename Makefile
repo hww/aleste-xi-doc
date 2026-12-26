@@ -3,10 +3,11 @@
 #   make gpu          один проект
 #   make -k           не останавливаться на проекте с ошибкой
 #   make clean
+#   make check        собрать всё и найти битые ссылки
 # Пути с пробелами не поддерживаются (ограничение make).
 
 SELF     := $(lastword $(MAKEFILE_LIST))
-BUILDEX  ?= $(dir $(SELF))buildex.py
+BITLOOM  ?= $(dir $(SELF))bitloom.py
 PYTHON   ?= python3
 PROJECTS ?= $(notdir $(patsubst %/,%,$(wildcard src/*/)))
 
@@ -14,12 +15,14 @@ PROJECTS ?= $(notdir $(patsubst %/,%,$(wildcard src/*/)))
 
 ifndef PROJECT
 # ---------- верхний уровень: по очереди вызывает себя для каждого проекта ----------
-.PHONY: all clean $(PROJECTS)
+.PHONY: all clean check $(PROJECTS)
 all: $(PROJECTS)
 $(PROJECTS):
 	+@$(MAKE) --no-print-directory -f $(SELF) PROJECT=$@
 clean:
 	+@for p in $(PROJECTS); do $(MAKE) --no-print-directory -f $(SELF) PROJECT=$$p clean; done
+check: all
+	$(PYTHON) $(dir $(SELF))check_links.py out $(wildcard README.md)
 
 else
 # ---------- один проект ----------
@@ -29,7 +32,7 @@ GEN      := $(OUT)/gen
 INCLUDES := $(DOC_DIR) $(DOC_DIR)/spec plugins
 PRELUDE  := $(sort $(wildcard $(DOC_DIR)/spec/*.yaml $(DOC_DIR)/spec/*.yml \
                               plugins/[!_]*.py $(DOC_DIR)/plugins/[!_]*.py))
-DOCLANG  := $(or $(shell sed -n "s/^lang:[[:space:]]*[\"']*\([a-z]*\).*/\1/p" $(DOC_DIR)/buildex.yaml 2>/dev/null),en)
+DOCLANG  := $(or $(shell sed -n "s/^lang:[[:space:]]*[\"']*\([a-z]*\).*/\1/p" $(DOC_DIR)/bitloom.yaml 2>/dev/null),en)
 DOCS     := $(shell find $(DOC_DIR) \( -name gen -o -name images -o -name spec -o -name plugins \) -prune \
                     -o -name '*.md' -print)
 IMAGES   := $(shell find $(DOC_DIR)/images -type f 2>/dev/null)
@@ -39,13 +42,13 @@ COPIES   := $(patsubst $(DOC_DIR)/%,$(OUT)/%,$(IMAGES))
 DEPDIR   := $(OUT)/.deps
 FLAGS     = $(addprefix -I ,$(INCLUDES)) $(addprefix --require ,$(PRELUDE)) --gen $(GEN) --lang $(DOCLANG)
 STAMP    := $(DEPDIR)/flags
-MARK     := $(OUT)/.buildex-out
+MARK     := $(OUT)/.bitloom-out
 
 .PHONY: all clean FORCE
 all: $(TARGETS) $(COPIES)
 
 $(TARGETS): $(OUT)/%.md: $(DOC_DIR)/%.md $(STAMP)
-	$(PYTHON) $(BUILDEX) file $< -o $@ $(FLAGS) --deps $(DEPDIR)/$*.d
+	$(PYTHON) $(BITLOOM) file $< -o $@ $(FLAGS) --deps $(DEPDIR)/$*.d
 
 # images/ копируется целиком: на часть картинок ссылаются из HTML
 $(COPIES): $(OUT)/%: $(DOC_DIR)/% $(STAMP)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-buildex.py — генератор документации по архитектуре (стиль даташитов 90-х).
+bitloom.py — генератор документации по архитектуре (стиль даташитов 90-х).
 
 Идея: в YAML описывается только СУТЬ (регистры, биты, коды, автоматы, карты памяти,
 временные диаграммы). Картинки и таблицы выводятся из сути сами.
@@ -8,7 +8,7 @@ buildex.py — генератор документации по архитект
 Раскладка проекта:
     src/<project>/spec/*.yaml     спецификации (много документов через '---')
     src/<project>/docs/**/*.md    текст документации с директивами {{...}}
-    src/<project>/buildex.yaml    (необязательно) lang: en | ru
+    src/<project>/bitloom.yaml    (необязательно) lang: en | ru
     out/<project>/docs/...        результат (+ gen/ с картинками и таблицами)
 
 Директивы в Markdown:
@@ -18,19 +18,21 @@ buildex.py — генератор документации по архитект
     {{ref:NAME}}       ссылка на сущность;  {{ref:NAME.FIELD}} — на поле/код/регистр
     {{const:NAME}}     значение константы
     {{include:path}}   вставка другого .md
+    ```yaml bitloom    спецификация прямо в .md (в результат не попадает; видна этому файлу,
+                       а также тем, кто делает его include или require)
     {{require:path}}   зависимость: спецификация (.yaml) или плагин (.py); в результат не попадает
 
 Команды:
-    buildex.py [build] [project ...] [--deploy] [--watch]
-    buildex.py file <doc.md|spec.yaml> -o <out.md> [-I DIR]... [--gen DIR] [--require FILE]... [--lang en|ru] [--deps out.d]
+    bitloom.py [build] [project ...] [--deploy] [--watch]
+    bitloom.py file <doc.md|spec.yaml> -o <out.md> [-I DIR]... [--gen DIR] [--require FILE]... [--lang en|ru] [--deps out.d]
                                      сборка одного файла без требований к раскладке папок.
                                      Зависимости объявляются в самом файле:
                                        .md:    {{require:../hw/regs.yaml}}
                                        .yaml:  # {{require:common.yaml}}
                                      require и include ищутся рядом с объявляющим файлом, затем в -I.
-    buildex.py kinds                 список сущностей
-    buildex.py explain <kind>        схема и пример
-    buildex.py new <kind> <name>     заготовка YAML (в stdout)
+    bitloom.py kinds                 список сущностей
+    bitloom.py explain <kind>        схема и пример
+    bitloom.py new <kind> <name>     заготовка YAML (в stdout)
 """
 import argparse
 import copy
@@ -1626,7 +1628,7 @@ def register_directive(name, fn):
 
 
 def make_api():
-    """Всё, что доступно плагину (плагин не импортирует buildex, а получает это в register(api))."""
+    """Всё, что доступно плагину (плагин не импортирует bitloom, а получает это в register(api))."""
     return NS(version=API_VERSION, register_kind=register_kind, register_directive=register_directive,
               Svg=Svg, svg_doc=svg_doc, tw=tw, n=n, esc=esc, md_table=md_table, md_cell=md_cell, notes_md=notes_md,
               check_keys=check_keys, as_int=as_int, as_list=as_list, anchor_id=anchor_id, W_=W_, BASE_KEYS=BASE_KEYS,
@@ -1650,7 +1652,7 @@ def load_plugin(f, label=""):
     k0, d0 = set(KINDS), set(DIRECTIVES)
     _CURRENT_PLUGIN[0] = f.resolve()
     try:
-        spec = importlib.util.spec_from_file_location(f"buildex_plugin_{f.stem}", f)
+        spec = importlib.util.spec_from_file_location(f"bitloom_plugin_{f.stem}", f)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         if not hasattr(mod, "register"):
@@ -1753,12 +1755,12 @@ class Project:
         self.lang = "en"
         self.gendir = "gen"     # путь к gen/ относительно выходного документа
         if cfg is None:
-            cfg = pdir / "buildex.yaml"
+            cfg = pdir / "bitloom.yaml"
         if cfg and cfg.exists():
             try:
                 self.lang = (yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}).get("lang", "en")
             except yaml.YAMLError as e:
-                self.diag.err("buildex.yaml", str(e))
+                self.diag.err("bitloom.yaml", str(e))
         if self.lang not in CAPTIONS:
             self.lang = "en"
 
@@ -1771,8 +1773,45 @@ def load_specs(P, spec_dir):
     return items
 
 
+FENCE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[ \t]*(.*?)[ \t]*$")
+
+
+def split_embedded(text):
+    """Блоки ```yaml bitloom в Markdown -> (текст без них, их YAML).
+
+    В YAML остаются номера строк документа (всё постороннее заменено пустыми строками),
+    поэтому ошибки указывают прямо в .md. Блоки внутри других блоков кода — это примеры.
+    """
+    lines = text.split("\n")
+    spec = [""] * len(lines)
+    keep, fence, ours, indent = [], None, False, 0
+    for i, line in enumerate(lines):
+        m = FENCE.match(line)
+        if fence is None and m:
+            fence, indent = m.group(2), len(m.group(1))
+            ours = m.group(3).split() in (["yaml", "bitloom"], ["yml", "bitloom"])
+            if ours:
+                spec[i] = "---"
+                continue
+        elif fence and m and not m.group(3) and m.group(2)[0] == fence[0] and len(m.group(2)) >= len(fence):
+            fence = None
+            if ours:
+                ours = False
+                continue
+        elif ours:
+            spec[i] = line[indent:] if not line[:indent].strip() else line
+            continue
+        keep.append(line)
+    return "\n".join(keep), "\n".join(spec) if "---" in spec else ""
+
+
 def load_spec_file(P, yml, items):
-    loader = UniqueLoader(yml.read_text(encoding="utf-8"))
+    text, shown = yml.read_text(encoding="utf-8"), yml.name
+    if yml.suffix.lower() == ".md":
+        text, shown = split_embedded(text)[1], Path(os.path.relpath(yml)).as_posix()
+        if not text:
+            return
+    loader = UniqueLoader(text)
     try:
         while loader.check_data():
             data = loader.get_data()
@@ -1780,12 +1819,12 @@ def load_spec_file(P, yml, items):
             if data is None:
                 continue
             if not isinstance(data, dict):
-                P.diag.err(f"{yml.name}:{line}", "document is not a mapping")
+                P.diag.err(f"{shown}:{line}", "document is not a mapping")
                 continue
-            data["_file"], data["_line"] = yml.name, line
+            data["_file"], data["_line"] = shown, line
             items.append(data)
     except yaml.YAMLError as e:
-        P.diag.err(yml.name, f"YAML: {str(e).replace(chr(10), ' ')}")
+        P.diag.err(shown, f"YAML: {str(e).replace(chr(10), ' ')}")
     finally:
         loader.dispose()
 
@@ -1971,7 +2010,7 @@ def expand(text, ctx, stack=()):
             return expand("{{" + "figure:" + rel[:-4] + "}}", ctx, stack)
         return expand("{{" + "include:" + rel + "}}", ctx, stack)
 
-    out = COMBINED.sub(repl, REQ_LINE.sub("", text))
+    out = COMBINED.sub(repl, REQ_LINE.sub("", split_embedded(text)[0]))
     if not stack:
         out = out.replace("\x00L\x00", "{{").replace("\x00I\x00", "[include]").replace("\x00S\x00", "[insert]")
     return out
@@ -2044,10 +2083,17 @@ def emit_pages(P, emit):
         gctx.where = f"gen/{nm}.md"
         title = s_.get("title", nm)
         body = s_["_table_md"] if "_table_md" in s_ else f"![{title}]({nm}.svg)\n"
-        emit(f"{nm}.md", expand(f"**{title}**\n\n{body}", gctx))
+        page = expand(f"**{title}**\n\n{body}", gctx)
+        # {{ref:NAME.X}} ведёт на NAME.md#X: там, где таблица не дала якорей (timing, fsm), добавляем их
+        names = (KINDS[s_["kind"]].get("anchors") or (lambda _: ()))(s_)
+        lost = sorted({anchor_id(n) for n in names} - set(re.findall(r'<a id="([^"]+)"', page)))
+        if lost:
+            page += "\n" + "".join(f'<a id="{i}"></a>' for i in lost) + "\n"
+        emit(f"{nm}.md", page)
     idx = "# Specification index\n\n"
     for kd in KINDS:
-        group = [(nm, s_) for nm, s_ in sorted(P.REG.items()) if s_["kind"] == kd]
+        group = [(nm, s_) for nm, s_ in sorted(P.REG.items())
+                 if s_["kind"] == kd and not str(s_.get("_file")).endswith(".md")]
         if group:
             idx += f"## {kd}\n\n" + "".join(f"- [{s_.get('title', nm)}]({nm}.md) — `{nm}`\n" for nm, s_ in group) + "\n"
     emit("index.md", idx)
@@ -2055,7 +2101,7 @@ def emit_pages(P, emit):
 
 def build_project(pdir):
     P = Project(pdir)
-    print(f"\n=== {P.name} ===  (buildex {VERSION}, {Path(__file__).resolve()})")
+    print(f"\n=== {P.name} ===  (bitloom {VERSION}, {Path(__file__).resolve()})")
     spec_dir, docs_dir = pdir / "spec", pdir / "docs"
     out_docs = OUT / P.name / "docs"
     gen_src = docs_dir / "gen"          # сгенерированное лежит рядом с исходником
@@ -2086,6 +2132,9 @@ def build_project(pdir):
     for path, dep in required.items():
         if dep.suffix.lower() in (".yaml", ".yml") and path not in loaded:
             load_spec_file(P, dep, items)
+    for md in sorted(docs_dir.rglob("*.md")):
+        if gen_src not in md.parents:
+            load_spec_file(P, md, items)
     for it in items:
         P.files[it["_file"]] = P.files.get(it["_file"], 0) + 1
     print(f"  specs: " + (", ".join(f"{f} ({c})" for f, c in sorted(P.files.items())) or f"none found in {spec_dir}"))
@@ -2223,7 +2272,7 @@ def build_file(src, out, depfile=None, search=(), gen=None, lang="en", preload=(
 
     items = []
     for f in files:
-        if f.suffix.lower() in (".yaml", ".yml"):
+        if f.suffix.lower() in (".yaml", ".yml", ".md"):
             P.files[f.name] = P.files.get(f.name, 0) + 1
             load_spec_file(P, f, items)
 
@@ -2450,7 +2499,7 @@ def cmd_new(kind, name):
 
 # =============================================================================
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="buildex.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="bitloom.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
     b = sub.add_parser("build", help="собрать проекты")
     b.add_argument("projects", nargs="*")

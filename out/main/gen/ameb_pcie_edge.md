@@ -40,3 +40,5 @@
 | A16 | **DGND** | gnd | ground_digital | — |
 | A17 | <a id="AUDIO_DIN"></a>**AUDIO_DIN** | in | audio | Audio, module to host |
 | A18 | **DGND** | gnd | ground_digital | — |
+
+<a id="RSV0"></a><a id="RSV1"></a><a id="RSV2"></a>

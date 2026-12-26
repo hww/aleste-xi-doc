@@ -61,7 +61,7 @@ The platform combines the flexibility of software with specialised hardware assi
 
 ## Documentation Build System
 
-The final Markdown files are not edited directly. They are generated from the sources in `src/` by the `buildex.py` script, driven by `make`. This provides automatic diagram generation, table insertion, and consistent cross-referencing.
+The final Markdown files are not edited directly. They are generated from the sources in `src/` by the `bitloom.py` script, driven by `make`. This provides automatic diagram generation, table insertion, and consistent cross-referencing.
 
 Requirements: Python 3, PyYAML (`pip install pyyaml`), and GNU Make.
 
@@ -76,14 +76,14 @@ make clean      # remove the build results
 
 ```text
 ├── Makefile
-├── buildex.py
+├── bitloom.py
 ├── plugins/              # Global plugins
 ├── src/
 │   └── <project>/        # gfx, gpu, main, p3de, sm
 │       ├── *.md          # Markdown sources
 │       ├── images/       # Hand-made images
 │       ├── spec/         # YAML specifications
-│       └── buildex.yaml  # Optional: lang: en | ru
+│       └── bitloom.yaml  # Optional: lang: en | ru
 └── out/
     └── <project>/        # Compiled documents
         ├── *.md
