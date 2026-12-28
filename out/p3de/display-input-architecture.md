@@ -7,7 +7,7 @@
 
 > **Part of the LX display documentation set.** Map and reading order: [index.md](index.md). Open points and cross-document conflicts: [open-issues.md](open-issues.md).
 
-> **Purpose.** This is the hand-off document for the implementation branches. It fixes the decisions, the layers, the ownership rules and the interfaces (at the level of names and contracts). Detailed specifications are written from it: [gpu-display-drivers.md](gpu-display-drivers.md), [screen-manager.md](screen-manager.md) and, to be written, `gfx2d`, the font service and `kbd`. Where a detailed specification disagrees with this document, this document fixes the decision and the specification follows it. Conventions follow the LX BIOS Driver Architecture Specification (`15-bios-spec.md`): singleton and service drivers, CF/A errors, resident and overlay parts. Names of ports and registers are symbolic.
+> **Purpose.** This is the hand-off document for the implementation branches. It fixes the decisions, the layers, the ownership rules and the interfaces (at the level of names and contracts). Detailed specifications are written from it: [gpu-display-drivers.md](gpu-display-drivers.md), [screen-manager.md](screen-manager.md) and, to be written, `gfx2d`, the font service and `kbd`. Where a detailed specification disagrees with this document, this document fixes the decision and the specification follows it. Conventions follow the LX BIOS Driver Architecture Specification (`../bios/02-driver-architecture.md`): singleton and service drivers, CF/A errors, resident and overlay parts. Names of ports and registers are symbolic.
 
 ## 1. Decisions
 

@@ -1,0 +1,125 @@
+# ============================================================
+# GLOBAL_CTRL (F0h) — MMU v4b
+# ============================================================
+kind: bitfield
+name: mmu_global_ctrl
+title: "GLOBAL_CTRL (F0h)"
+width: 8
+fields:
+  - name: "supervisor_mode"
+    bit: 0
+    enum: supervisor_mode_vals
+    description: "Read-only in v4a/v4b: 0 = User, 1 = Supervisor. Exit is armed via F1h (bit 3 = 0) and completes on RET/RETN."
+  - name: "native_mode"
+    bit: 1
+    enum: native_mode_vals
+    description: "0 = Legacy (CPC 6128 / 520EX), 1 = Native (LX). Ignored in Supervisor mode."
+  - name: "trap_enabled"
+    bit: 2
+    description: "0 = disabled, 1 = enabled. Enables hardware entry into Supervisor mode on M1 at 0020h (RST 20h), 0038h (IM 1), or 0066h (NMI)."
+  - name: "int_masked"
+    bit: 3
+    description: "Read-only in v4b: effective interrupt mask (1 when sup_depth != 0 || usr_depth != 0). Controlled via E8h/E9h and F8h/F9h."
+  - name: "mmio_userlock"
+    bit: 4
+    description: "0 = unlocked, 1 = locked. Blocks User access to MMIO (00-7Fh) and MMU ports (E0-FF) except F2h (SYSCALL) and F4h-F6h (Timer read)."
+  - name: "RSV"
+    bits: [7, 5]
+    reserved: true
+---
+# ============================================================
+# EXIT_STATUS (F1h) — MMU v4a/v4b
+# ============================================================
+kind: bitfield
+name: mmu_exit_status
+title: "EXIT_STATUS (F1h)"
+width: 8
+fields:
+  - name: "supervisor"
+    bit: 0
+    description: "R: current privilege mode (1 = Supervisor, 0 = User). W: ignored."
+  - name: "exit_armed"
+    bit: 1
+    description: "R: 1 = exit to User armed; completes on next RET (0xC9) or RETN (0xED 0x45) M1 fetch. W (bit 3 = 0): arm exit."
+  - name: "prev_super"
+    bit: 2
+    description: "R: 1 = NMI or INT was taken while already in Supervisor mode."
+  - name: "depth_error"
+    bit: 3
+    description: "R: 1 = INT_OFF/INT_ON depth counter overflow/underflow (< 0 or > 255, triggers NMI). W: 1 = clear depth_error without arming exit; 0 = arm exit."
+  - name: "RSV"
+    bits: [7, 4]
+    reserved: true
+---
+# ============================================================
+# Supervisor mode values
+# ============================================================
+kind: enum
+name: supervisor_mode_vals
+title: "supervisor_mode (GLOBAL_CTRL[0])"
+width: 1
+entries:
+  - {value: 0, name: "User",       description: "Application code; uses USER_SLOT / USER_BANK_0..3; restricted port access"}
+  - {value: 1, name: "Supervisor", description: "Kernel/driver code; uses SUPER_SLOT / SUPER_BANK_0..3; full resource access"}
+---
+# ============================================================
+# Native mode values
+# ============================================================
+kind: enum
+name: native_mode_vals
+title: "native_mode (GLOBAL_CTRL[1])"
+width: 1
+entries:
+  - {value: 0, name: "Legacy", description: "CPC 6128 / Aleste 520EX compatibility; ignored in Supervisor mode"}
+  - {value: 1, name: "Native", description: "Extended LX mode with dual-set slot/bank MMU"}
+---
+# ============================================================
+# Logical Slots (16-bit logical address space)
+# ============================================================
+kind: memmap
+name: mmu_slots
+title: "Logical Windows (16-bit Z80 address space)"
+width: 16
+regions:
+  - {name: "Window 0 (Page 0)", start: 0x0000, end: 0x3FFF, purpose: "16 KB window mapped via BANK_0 (ECh / FCh)"}
+  - {name: "Window 1 (Page 1)", start: 0x4000, end: 0x7FFF, purpose: "16 KB window mapped via BANK_1 (EDh / FDh)"}
+  - {name: "Window 2 (Page 2)", start: 0x8000, end: 0xBFFF, purpose: "16 KB window mapped via BANK_2 (EEh / FEh)"}
+  - {name: "Window 3 (Page 3)", start: 0xC000, end: 0xFFFF, purpose: "16 KB window mapped via BANK_3 (EFh / FFh)"}
+---
+# ============================================================
+# Control Registers (Ports E0-FF) — MMU v4b
+# ============================================================
+kind: regmap
+name: mmu_ports
+title: "Control Registers (Ports E0-FF, MMU v4b)"
+width: 8
+view: [table]
+registers:
+  - {offset: 0xE0, name: "RST_SRC_LO",     access: ro, reset: 0x00, description: "Low byte of latched return address (RST_addr + 1) from last User RST 20h trap"}
+  - {offset: 0xE1, name: "RST_SRC_HI",     access: ro, reset: 0x00, description: "High byte of latched return address from last User RST 20h trap"}
+  - {offset: 0xE2, name: "GATE_LO",        access: rw, reset: 0x00, description: "Low byte of allowed OUT (F2h),A syscall address (0x0000 = allow from anywhere)"}
+  - {offset: 0xE3, name: "GATE_HI",        access: rw, reset: 0x00, description: "High byte of allowed OUT (F2h),A syscall address"}
+  - {offset: 0xE7, name: "MMU_VERSION",    access: ro, reset: 0x04, description: "Hardware MMU revision identifier (0x04 = MMU v4a/v4b)"}
+  - {offset: 0xE8, name: "SUPER_INT_OFF",  access: rw, reset: 0x00, description: "R: supervisor INT_OFF depth counter. W: increment depth (+1, masks INT)"}
+  - {offset: 0xE9, name: "SUPER_INT_ON",   access: wo,              description: "W: decrement supervisor INT_OFF depth (-1; unmasks INT when both depths == 0)"}
+  - {offset: 0xEA, name: "SUPER_MMIO_PAGE",access: rw, reset: 0x00, description: "7-bit MMIO_LO page (0..127) active in Supervisor mode"}
+  - {offset: 0xEB, name: "SUPER_SLOT",     access: rw, reset: 0xFF, description: "Supervisor 2-bit physical slot selector per window (bits [1:0]=W0 .. [7:6]=W3)"}
+  - {offset: 0xEC, name: "SUPER_BANK_0",   access: rw, reset: 0x00, description: "Supervisor 16 KB segment for Window 0 (0000-3FFFh)"}
+  - {offset: 0xED, name: "SUPER_BANK_1",   access: rw, reset: 0x01, description: "Supervisor 16 KB segment for Window 1 (4000-7FFFh)"}
+  - {offset: 0xEE, name: "SUPER_BANK_2",   access: rw, reset: 0x02, description: "Supervisor 16 KB segment for Window 2 (8000-BFFFh)"}
+  - {offset: 0xEF, name: "SUPER_BANK_3",   access: rw, reset: 0x03, description: "Supervisor 16 KB segment for Window 3 (C000-FFFFh)"}
+  - {offset: 0xF0, name: "GLOBAL_CTRL",    access: rw, reset: 0x13, description: "Master control: b0=super(RO), b1=native, b2=trap_en, b3=int_masked(RO), b4=user_lock"}
+  - {offset: 0xF1, name: "EXIT_STATUS",    access: rw, reset: 0x01, description: "R: b0=super, b1=exit_armed, b2=prev_super, b3=depth_error. W: b3=0 arms exit; b3=1 clears error"}
+  - {offset: 0xF2, name: "SYSCALL",        access: wo,              description: "User -> Supervisor syscall entry trigger (must match GATE if GATE != 0)"}
+  - {offset: 0xF3, name: "CLOCK_CTRL",     access: rw, reset: 0x02, description: "CPU clock divider (Supervisor only; 0x02 = divide by 4)"}
+  - {offset: 0xF4, name: "TIMER_F4",       access: rw, reset: 0x00, description: "System Timer Rev 6: R = RT_LO (latches snapshot), W = CMP_LO & open WINDOW (see timer_regmap)"}
+  - {offset: 0xF5, name: "TIMER_F5",       access: rw, reset: 0x00, description: "System Timer Rev 6: R = RT_HI, W = commit COMPARE & close WINDOW (see timer_regmap)"}
+  - {offset: 0xF6, name: "TIMER_F6",       access: rw, reset: 0x00, description: "System Timer Rev 6: R = status (ENABLE/ARMED/WINDOW/DUE/FIRED), W = ENABLE (see timer_regmap)"}
+  - {offset: 0xF8, name: "USER_INT_OFF",   access: rw, reset: 0x00, description: "R: user INT_OFF depth counter. W: increment user depth (+1; requires ports unlocked)"}
+  - {offset: 0xF9, name: "USER_INT_ON",    access: wo,              description: "W: decrement user depth (-1; requires ports unlocked)"}
+  - {offset: 0xFA, name: "USER_MMIO_PAGE", access: rw, reset: 0x00, description: "7-bit MMIO_LO page (0..127) active in User mode"}
+  - {offset: 0xFB, name: "USER_SLOT",      access: rw, reset: 0xFF, description: "User 2-bit physical slot selector per window (bits [1:0]=W0 .. [7:6]=W3)"}
+  - {offset: 0xFC, name: "USER_BANK_0",    access: rw, reset: 0x00, description: "User 16 KB segment for Window 0 (0000-3FFFh)"}
+  - {offset: 0xFD, name: "USER_BANK_1",    access: rw, reset: 0x01, description: "User 16 KB segment for Window 1 (4000-7FFFh)"}
+  - {offset: 0xFE, name: "USER_BANK_2",    access: rw, reset: 0x02, description: "User 16 KB segment for Window 2 (8000-BFFFh)"}
+  - {offset: 0xFF, name: "USER_BANK_3",    access: rw, reset: 0x03, description: "User 16 KB segment for Window 3 (C000-FFFFh)"}

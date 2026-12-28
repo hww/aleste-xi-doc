@@ -1,0 +1,60 @@
+kind: memmap
+name: os_cbanks
+title: "C-Banks Layout (Fixed)"
+width: 24
+output: [svg]
+regions:
+  # --- Оверлеи драйверов (EC = Банк 0 для CPU) ---
+  - {name: DRIVER_OVERLAYS, start: 0xEC0000, end: 0xECFFFF, access: rw, purpose: "Driver Overlays (OVL_VBUF_P1, OVL_GPU_P1, OVL_SCR_P1)", group: a}
+
+  # --- Оболочка LX-DOS (F0 = Банк 0 для CPU) ---
+  - {name: LX_DOS,          start: 0xF00000, end: 0xF0FFFF, access: rw, purpose: "LX-DOS shell and resident OS code",                group: a}
+
+  # --- Пользовательская программа (F4 = Банк 0 для CPU) ---
+  - {name: USER_SPACE,      start: 0xF40000, end: 0xF4FFFF, access: rw, purpose: "User program TPA & 1KB user trampoline",          group: a}
+
+  # --- Дополнительные видеобуферы (F6 = Банк 2, F7 = Банк 3) ---
+  - {name: VIDEO_AUX1,      start: 0xF60000, end: 0xF6FFFF, access: rw, purpose: "Better use only for video",                        group: c}
+  - {name: VIDEO_AUX2,      start: 0xF70000, end: 0xF7FFFF, access: rw, purpose: "Better use only for video",                        group: d}
+
+  # --- Звуковой буфер 128 КБ подряд (F8 = Банк 0, F9 = Банк 1) ---
+  - {name: AUDIO1,          start: 0xF80000, end: 0xF8FFFF, access: rw, purpose: "Mod player buffer",                                group: a}
+  - {name: AUDIO2,          start: 0xF90000, end: 0xF9FFFF, access: rw, purpose: "Mod player buffer",                                group: b}
+
+  # --- Основные видеобуферы (FA = Банк 2, FB = Банк 3) ---
+  - {name: VIDEO1,          start: 0xFA0000, end: 0xFAFFFF, access: rw, purpose: "Video buffer",                                     group: c}
+  - {name: VIDEO2,          start: 0xFB0000, end: 0xFBFFFF, access: rw, purpose: "Video buffer",                                     group: d}
+
+  # --- Ядро и видеотаблицы (FC = Банк 0 для CPU, FD = Банк 1 для источника GPU) ---
+  - {name: KERNEL,          start: 0xFC0000, end: 0xFCFFFF, access: rw, purpose: "ISR, Scheduler, Drivers",                          group: a}
+  - {name: VIDEO_TABLES,    start: 0xFD0000, end: 0xFDFFFF, access: rw, purpose: "Fonts, Text buffer, Sprites table",                group: b}
+  - {name: VIDEO_AUX3,      start: 0xFE0000, end: 0xFEFFFF, access: rw, purpose: "Better use only for video",                        group: c}
+notes:
+  - "Color indicates the physical SDRAM internal bank: BA[1:0] = PAGE[1:0] = addr[17:16]."
+  - "The MMIO range is decoded on the bus and never reaches the SDRAM. In legacy mode, I/O also goes to FF0000 + port. Everything else in slot 3 is free RAM, for example for GPU surfaces, MS2 samples or a future RAM disk."
+
+---
+kind: memmap
+name: os_cbanks_kernel
+title: "C-Banks Kernel Layout (Z80 64 KB Windows)"
+width: 16
+output: [svg]
+regions:
+  - {name: KERNEL,         start: 0x0000, end: 0x3FFF, access: rw, purpose: "Window 0: Vectors (0000h, 0020h, 0028h, 0038h, 0066h), BIOS resident code", group: a}
+  - {name: DRIVER_OVERLAY, start: 0x4000, end: 0x7FFF, access: rw, purpose: "Window 1: Driver Private Overlays (OVL_*_P1) or working memory",             group: a}
+  - {name: DRIVER_SHARED,  start: 0x8000, end: 0xBFFF, access: rw, purpose: "Window 2: Working memory / caller buffers / DMA staging",                   group: a}
+  - {name: DRIVER_SYSTEM,  start: 0xC000, end: 0xFFFF, access: rw, purpose: "Window 3: DOS_TOP, DRV_CODE, DRV_DATA, 5-byte DRV_VTABLE, DRV_KSTACK",     group: a}
+
+---
+kind: memmap
+name: drv_top_layout
+title: "Window 3 System Area (0xC000..0xFFFF)"
+width: 16
+output: [svg]
+regions:
+  - {name: DOS_TOP,    start: 0xC000, end: 0xCA3F, access: rw, purpose: "LX-DOS stacks and CP/M entry points (2624 B)",                                      group: a}
+  - {name: DRV_CODE,   start: 0xCA40, end: 0xEEFF, access: rw, purpose: "Resident driver methods and hot-path code (9408 B)",                                group: a}
+  - {name: DRV_DATA,   start: 0xEF00, end: 0xFABF, access: rw, purpose: "Resident driver state and descriptors (3008 B)",                                    group: a}
+  - {name: DRV_VTABLE, start: 0xFAC0, end: 0xFF3F, access: rw, purpose: "5-byte driver dispatch slots (1152 B = 230 slots; mirrored by 1KB User Trampoline)", group: a}
+  - {name: DRV_KSTACK, start: 0xFF40, end: 0xFFFC, access: rw, purpose: "Supervisor driver/hook stack (189 B)",                                              group: a}
+  - {name: DRV_GATE,   start: 0xFFFD, end: 0xFFFF, access: rw, purpose: "System gateway (3 B)",                                                              group: a}

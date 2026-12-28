@@ -19,8 +19,9 @@
 - [SPIn_CMD · 8 bits (write-only; START launches a job)](ameb_spi_cmd.md) — `ameb_spi_cmd`
 - [SPIn_CTRL · 8 bits](ameb_spi_ctrl.md) — `ameb_spi_ctrl`
 - [SPIn_STATUS · 8 bits](ameb_spi_status.md) — `ameb_spi_status`
+- [EXIT_STATUS (F1h)](mmu_exit_status.md) — `mmu_exit_status`
 - [GLOBAL_CTRL (F0h)](mmu_global_ctrl.md) — `mmu_global_ctrl`
-- [Timer F6 bit layout](timer_f6_bits.md) — `timer_f6_bits`
+- [Timer F6h Bit Layout](timer_f6_bits.md) — `timer_f6_bits`
 
 ## enum
 
@@ -41,7 +42,7 @@
 - [Legacy Software CAN](io_legacy_can.md) — `io_legacy_can`
 - [Legacy Software CANNOT](io_legacy_cannot.md) — `io_legacy_cannot`
 - [Legacy Device Sub-registers](io_legacy_devices.md) — `io_legacy_devices`
-- [MMIO_LO Page Map](io_mmio_pages.md) — `io_mmio_pages`
+- [MMIO_LO Page Map (0xFF0000 + page * 128)](io_mmio_pages.md) — `io_mmio_pages`
 - [MMIO Regions](io_mmio_regions.md) — `io_mmio_regions`
 - [Native Mode Port Map](io_native_ports.md) — `io_native_ports`
 - [PPI 8255 Ports](io_ppi_ports.md) — `io_ppi_ports`
@@ -57,18 +58,16 @@
 - [SPI controller registers (four instances, one per slot)](ameb_spi.md) — `ameb_spi`
 - [Blitter Register Map (lx_dma.sv)](dma_blitter_map.md) — `dma_blitter_map`
 - [SysDMA Register Map (wb_dma.sv)](dma_sysdma_map.md) — `dma_sysdma_map`
-- [Control Registers (Ports EB–FF, E0–EF)](mmu_ports.md) — `mmu_ports`
+- [Control Registers (Ports E0-FF, MMU v4b)](mmu_ports.md) — `mmu_ports`
 - [PIC Register Map (wb_z80_pic.sv)](pic_regmap.md) — `pic_regmap`
 - [PIC Register Map (lx_sys.sv)](pic_regmap_v2.md) — `pic_regmap_v2`
-- [System Timer Port Map (lx_sys.sv)](timer_regmap.md) — `timer_regmap`
+- [System Timer Port Map (Rev 6, lx_sys.sv)](timer_regmap.md) — `timer_regmap`
 
 ## memmap
 
 - [AMEB I/O port map (draft)](ameb_io.md) — `ameb_io`
-- [Logical Slots](io_slots.md) — `io_slots`
-- [Logical Slots (16-bit Z80 address space)](mmu_slots.md) — `mmu_slots`
-- [C-Banks Layout (Fixed)](os_cbanks.md) — `os_cbanks`
-- [C-Banks Kernel Layout](os_cbanks_kernel.md) — `os_cbanks_kernel`
+- [Logical Windows (16-bit Z80 Address Space)](io_slots.md) — `io_slots`
+- [Logical Windows (16-bit Z80 address space)](mmu_slots.md) — `mmu_slots`
 
 ## timing
 

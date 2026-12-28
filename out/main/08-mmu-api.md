@@ -853,7 +853,7 @@ _audio_ay8910_stop_all:
 - "Color indicates the physical SDRAM internal bank: BA[1:0] = PAGE[1:0] = addr[17:16]."
 - "The MMIO range is decoded on the bus and never reaches the SDRAM. In legacy mode, I/O also goes to FF0000 + port. Everything else in slot 3 is free RAM, for example for GPU surfaces, MS2 samples or a future RAM disk."
 
-![C-Banks Kernel Layout](gen/os_cbanks_kernel.svg)
+![C-Banks Kernel Layout (Z80 64 KB Windows)](gen/os_cbanks_kernel.svg)
 
 ---
 

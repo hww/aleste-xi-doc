@@ -1,0 +1,140 @@
+# ============================================================
+# Memory Windows
+# ============================================================
+kind: memmap
+name: io_slots
+title: "Logical Windows (16-bit Z80 Address Space)"
+width: 16
+regions:
+  - {name: "Window 0 (Page 0)", start: 0x0000, end: 0x3FFF, purpose: "16 KB window (CPC RAM in Legacy / BANK_0 in Native)"}
+  - {name: "Window 1 (Page 1)", start: 0x4000, end: 0x7FFF, purpose: "16 KB window (CPC ROM in Legacy / BANK_1 in Native)"}
+  - {name: "Window 2 (Page 2)", start: 0x8000, end: 0xBFFF, purpose: "16 KB window (Extended RAM in Legacy / BANK_2 in Native)"}
+  - {name: "Window 3 (Page 3)", start: 0xC000, end: 0xFFFF, purpose: "16 KB window (System/Upper in Legacy / BANK_3 in Native)"}
+---
+# ============================================================
+# MMIO Regions
+# ============================================================
+kind: enum
+name: io_mmio_regions
+title: "MMIO Regions"
+width: 1
+entries:
+  - {value: 0, name: "MMIO_LO", description: "Native LX devices (0xFF0000 + MMIO_PAGE * 128 + port[6:0])"}
+  - {value: 1, name: "MMIO_HI", description: "Legacy CPC devices (fixed 16-bit port decoding in Legacy mode)"}
+---
+# ============================================================
+# Native Mode Port Map
+# ============================================================
+kind: enum
+name: io_native_ports
+title: "Native Mode Port Map"
+width: 8
+entries:
+  - {value: "0x00..0x7F", name: "MMIO window",     description: "128 bytes: access to MMIO_LO selected by EAh (Supervisor) or FAh (User)"}
+  - {value: "0x80..0xDF", name: "External I/O",    description: "96 bytes: forwarded to Wishbone bus"}
+  - {value: "0xE0..0xFF", name: "MMU & Timer",     description: "32 bytes: MMU v4b / Mapper v3 control (E0-F3, F8-FF) and System Timer Rev 6 (F4-F6)"}
+---
+# ============================================================
+# Legacy Mode Capabilities
+# ============================================================
+kind: enum
+name: io_legacy_can
+title: "Legacy Software CAN"
+width: 2
+entries:
+  - {value: 0, name: "Native CPC ports", description: "7Fxx, BCxx, BDxx, DFxx, F4xx-F7xx, FA7E, FB7E, FB7F"}
+  - {value: 1, name: "Enter Supervisor", description: "SYSCALL via OUT (F2xxh), A (enters Supervisor Native mode)"}
+---
+kind: enum
+name: io_legacy_cannot
+title: "Legacy Software CANNOT"
+width: 2
+entries:
+  - {value: 0, name: "Direct MMIO_LO access", description: "No D0xx/D300 window in Legacy mode"}
+  - {value: 1, name: "Direct access to PIC, Timer, RTC, DMA, MS2, GPU", description: "Accessible only in Native mode or via syscall"}
+---
+# ============================================================
+# MMIO_LO Page Map (verified against RTL & machine.cpp)
+# ============================================================
+kind: enum
+name: io_mmio_pages
+title: "MMIO_LO Page Map (0xFF0000 + page * 128)"
+width: 7
+entries:
+  - {value: 0, name: "Page 0", description: "PIC v2 interrupt controller (0x00-0x0C) and MC146818 RTC (0x60-0x61)"}
+  - {value: 2, name: "Page 2", description: "12-bit Color Palette (0x00-0x06) and MC6845/LX CRTC (0x20-0x21)"}
+  - {value: 3, name: "Page 3", description: "LX-GPU coprocessor control and status (0x00-0x07)"}
+  - {value: 6, name: "Page 6", description: "LX-DMA 2D blitter engine (0x00-0x10: copy, fill, transparent blit)"}
+  - {value: 7, name: "Page 7", description: "Magic Sound 2 (MS2) 4-channel PCM audio & sample timer (0x00-0x5F)"}
+  - {value: 8, name: "Page 8", description: "LX PS/2 Keyboard event FIFO (0x00-0x04) and CPC/520EX key matrix (0x10-0x1A)"}
+  - {value: 9, name: "Page 9", description: "u765 Floppy Disk Controller (0x00 status, 0x01 data, 0x02 motor)"}
+---
+# ============================================================
+# Legacy Device Sub-registers
+# ============================================================
+kind: enum
+name: io_legacy_devices
+title: "Legacy Device Sub-registers"
+width: 4
+entries:
+  - {value: 0,  name: "Gate Array",       description: "CPC 7Fxx (D7/D6), RTL implemented, LX Mandatory"}
+  - {value: 1,  name: "CRTC 6845",        description: "CPC BCxx/BDxx, RTL implemented, LX Mandatory"}
+  - {value: 2,  name: "PPI 8255",         description: "CPC F4xx-F7xx, RTL implemented, LX Mandatory"}
+  - {value: 3,  name: "FDC 765",          description: "CPC FA7E/FB7E/FB7F, RTL implemented, LX Mandatory"}
+  - {value: 4,  name: "Upper ROM Select", description: "CPC DFxx, RTL implemented, LX Mandatory"}
+  - {value: 5,  name: "Printer port",     description: "CPC EFxx (via PPI), Optional"}
+  - {value: 6,  name: "Cassette tape",    description: "CPC (via PPI), Optional"}
+  - {value: 7,  name: "Joysticks",        description: "CPC (via PPI/keyboard), Optional"}
+  - {value: 8,  name: "SIO/DART",         description: "CPC FADC-FADF, RTL not implemented, Optional"}
+  - {value: 9,  name: "8253 Timer",       description: "CPC FBDC-FBDF, RTL not implemented, Optional"}
+---
+# ============================================================
+# Gate Array Register Select
+# ============================================================
+kind: enum
+name: io_ga_regs
+title: "Gate Array Register Select (7Fxx)"
+width: 2
+entries:
+  - {value: "0b00", name: "R0", description: "Palette index (D7=0, D6=0)"}
+  - {value: "0b01", name: "R1", description: "Palette data (D7=0, D6=1)"}
+  - {value: "0b10", name: "R2", description: "Mode, ROM enable, LEDs (D7=1, D6=0)"}
+  - {value: "0b11", name: "R3", description: "RAM banking (D7=1, D6=1)"}
+---
+# ============================================================
+# CRTC Ports
+# ============================================================
+kind: enum
+name: io_crtc_ports
+title: "CRTC 6845 Ports"
+width: 2
+entries:
+  - {value: "0b00", name: "BCxx", description: "Index register (W)"}
+  - {value: "0b01", name: "BDxx", description: "Data register (W)"}
+  - {value: "0b10", name: "BExx", description: "Status register (R)"}
+  - {value: "0b11", name: "BFxx", description: "Data register (R)"}
+---
+# ============================================================
+# PPI Ports
+# ============================================================
+kind: enum
+name: io_ppi_ports
+title: "PPI 8255 Ports"
+width: 2
+entries:
+  - {value: "0b00", name: "F4xx", description: "Port A (PSG data), RW"}
+  - {value: "0b01", name: "F5xx", description: "Port B (Vsync, PrnBusy, Tape), R"}
+  - {value: "0b10", name: "F6xx", description: "Port C (KeybRow, Tape, PSG Control), W"}
+  - {value: "0b11", name: "F7xx", description: "Control register, W"}
+---
+# ============================================================
+# FDC Ports
+# ============================================================
+kind: enum
+name: io_fdc_ports
+title: "FDC 765 Ports"
+width: 2
+entries:
+  - {value: "0b00", name: "FA7E", description: "Floppy motor control (W)"}
+  - {value: "0b01", name: "FB7E", description: "FDC status register (R)"}
+  - {value: "0b10", name: "FB7F", description: "FDC data register (R/W)"}

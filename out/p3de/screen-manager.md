@@ -7,7 +7,7 @@
 
 > **Part of the LX display documentation set.** Map and reading order: [index.md](index.md). Open points and conflicts: [open-issues.md](open-issues.md).
 
-> **Conventions.** Symbolic names (`SYS_SCR_*`, `DSP_*`, `SCR_*`) get their values in the kernel and BIOS specifications. Timings are Z80 T-states, **estimates to be verified on hardware**. Terms follow the LX BIOS Driver Architecture Specification (`15-bios-spec.md`), the driver placement rules, the scheduler specification (`18-multitasking`), the **GPU and Display Controller Drivers Specification** ([gpu-display-drivers.md](gpu-display-drivers.md), called *the driver specification* below) and the system architecture ([display-input-architecture.md](display-input-architecture.md), called *the architecture* below).
+> **Conventions.** Symbolic names (`SYS_SCR_*`, `DSP_*`, `SCR_*`) get their values in the kernel and BIOS specifications. Timings are Z80 T-states, **estimates to be verified on hardware**. Terms follow the LX BIOS Driver Architecture Specification (`../bios/02-driver-architecture.md`), the driver placement rules, the scheduler specification (`../bios/03-multitasking.md`), the **GPU and Display Controller Drivers Specification** ([gpu-display-drivers.md](gpu-display-drivers.md), called *the driver specification* below) and the system architecture ([display-input-architecture.md](display-input-architecture.md), called *the architecture* below).
 
 ## 1. Purpose and scope
 

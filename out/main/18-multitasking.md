@@ -1,39 +1,29 @@
-# Multitasking
+# Multitasking & Preemptive Scheduler (`MMU v4b`)
 
-We have updated the driver specification to version 1.3 and established the following architectural rules:
+We have updated the driver specification to version 1.4 (`driver_architecture.md`) and aligned the memory model with `MMU v4b` / `Mapper v3` (`lx_mmu.md`):
 
-- Page 0 — permanently mapped area: kernel, interrupt vectors, resident code, and public driver entry points.
-- Page 1 — temporarily mapped overlay for private driver code.
-- Page 2 — temporarily mapped area for driver data and workspace. Each driver uses it as needed.
-- Page 3 — system area: driver parameters and state, VTable, and supervisor stack. The active supervisor stack must always remain mapped.
+- **Window 0 (`0000h–3FFFh`):** Permanently mapped BIOS kernel, interrupt vectors (`0000h`, `0020h`, `0028h`, `0038h`, `0066h`), scheduler, and resident BIOS routines.
+- **Window 1 (`4000h–7FFFh`):** Temporarily mapped overlay window (`OVL_*_P1`) for private driver implementation code (`ovl_call` saves and restores Window 1 automatically).
+- **Window 2 (`8000h–BFFFh`):** Temporarily mapped area for driver data, fonts, video tables, and DMA staging. Drivers save and restore Window 2 (`0xEE` / `0xFE`) whenever they change it.
+- **Window 3 (`C000h–FFFFh`):** System area containing `DOS_TOP`, `DRV_CODE`, `DRV_DATA`, the 5-byte `DRV_VTABLE` (`0xFAC0..0xFF3F`, mirrored by the 1 KB user trampoline in each task's Window 3), and `DRV_KSTACK` (`0xFF40..0xFFFC`).
 
-A driver may consist of resident and private parts, or reside entirely in resident memory. All public methods and all VTable entry points are located in the resident part. The VTable never contains direct jumps into overlay code.
+A driver may consist of resident code (`DRV_CODE`) and private overlay code (`OVL_*_P1`), or reside entirely in `DRV_CODE`. Overlay methods are invoked directly from `DRV_VTABLE` via 5-byte `VHOOK_OVL` descriptors (`RST 28h` -> `ovl_call`), eliminating intermediate resident stubs.
 
-When temporarily modifying Page 1 or Page 2, a driver is responsible for saving the previous mapping and restoring it before returning. Only the pages that are actually modified are saved. This ensures proper call nesting between drivers.
-
-The method `ensure_memory_context` is intended for a different layer: configuring the full memory context when transitioning between the kernel and user environments. It is not used for temporary page switching within a driver call chain.
-
-Thus, the architecture for driver placement and interaction is defined. The placement of LX-DOS, inter-component call organization, and interaction with ISRs belong to the next layer of the system architecture and must be addressed separately.
-asm
+When switching tasks, the scheduler switches the task's kernel stack pointer (`SP`) and updates the User mapping set (`USER_SLOT = 0xFB` and `USER_BANK_0..3 = 0xFC..0xFF`), leaving the Supervisor mapping set (`0xEB..0xEF`) untouched.
 
 ```asm
 ; =============================================================================
 ; sched.asm - Multitasking DRAFT: TCB, switch_to, event queue, preemption
-; Untested and unbuilt. Demonstrates the concept. Pasmo syntax (like systest.asm).
-; Replaces k_entry / isr_wrap from systest.asm.
+; Updated for MMU v4b / Mapper v3 (ports E8/E9, F0/F1, FB..FF).
 ;
-; Principles
+; Principles:
 ;  1. The kernel is non-preemptive. A task is preempted only upon exiting an ISR to user mode.
-;  2. Each task has its own kernel stack. Context switch = changing SP + MMU map.
-;  3. ISR (top half) only pushes an event into the ring buffer and decrements the timeslice.
-;     Queue processing (bottom half) is handled by the kernel: in schedule and upon ISR exit.
-;     Cooperative and preemptive paths share the same evq_drain and schedule routines.
-;  4. Queue = SPSC (single-producer ISR, single-consumer kernel) ring buffer. Indices
-;     are single-byte and written with a single instruction, so DI is not needed.
-;  5. Syscall ABI: A = syscall number, HL/DE = arguments, BC/IX/IY = scratch.
-;     Return value: HL, A, F (C=1 indicates an error).
-;  6. AF' belongs to isr_wrap (ex af,af' instead of push). User code must not touch it.
-;  7. Return to user mode always happens with EI. IFF is not stored per task (see notes).
+;  2. Each task has its own kernel stack. Context switch = changing SP + User MMU map (FB..FF).
+;  3. ISR (top half) pushes an event into the SPSC ring buffer and decrements the timeslice.
+;     Queue processing (bottom half) runs in the kernel: in schedule and upon ISR exit.
+;  4. Syscall ABI: A = syscall number, HL/DE = arguments, BC/IX/IY = scratch.
+;     Return value: HL, A, F (CF=1 indicates an error).
+;  5. AF' belongs to isr_wrap (ex af,af' instead of push). User code must not touch it.
 ; =============================================================================
 
 MAXTASK  equ 8
@@ -50,8 +40,8 @@ T_PRIO   equ 5                  ; больше = важнее; idle = 1
 T_EVMASK equ 6                  ; каких событий ждёт
 T_EVPEND equ 7                  ; какие пришли (бит = номер события)
 T_ARG    equ 8                  ; dw аргумент последнего события
-T_GEN    equ 10                 ; поколение ID (в эскизе не используется)
-T_MAP    equ 11                 ; 5 байт: значения регистров MMU задачи
+T_GEN    equ 10                 ; поколение ID
+T_MAP    equ 11                 ; 5 байт: [USER_SLOT, USER_BANK_0, USER_BANK_1, USER_BANK_2, USER_BANK_3]
 
 ST_FREE  equ 0
 ST_READY equ 1                  ; и "выполняется": cur всегда READY
@@ -64,21 +54,25 @@ EV_MSG   equ 1                  ; сообщение от другой зада�
 QSIZE    equ 128                ; 32 записи; head/tail - смещения в байтах
 Q_ENT    equ 4
 
-; ---- порты MMU. E8/E9/FB взяты из systest.asm, остальные добавьте сами
-CTRL_USR equ 06h
-CTRL_SUP equ 07h
-MAP0     equ 0E8h
-MAP1     equ 0E9h
-MAP2     equ 0FBh
+; ---- порты MMU v4b / Mapper v3
+PORT_INT_OFF  equ 0E8h          ; sup_depth + 1 (маскирует INT, не трогает AF/IFF1)
+PORT_INT_ON   equ 0E9h          ; sup_depth - 1
+PORT_SYS_MODE equ 0F0h          ; GLOBAL_CTRL
+PORT_EXIT     equ 0F1h          ; EXIT_STATUS (bit 3 = 0 взводит выход в User на RET)
+PORT_USLOT    equ 0FBh          ; USER_SLOT
+PORT_UBANK0   equ 0FCh          ; USER_BANK_0 (0000-3FFFh)
+PORT_UBANK1   equ 0FDh          ; USER_BANK_1 (4000-7FFFh)
+PORT_UBANK2   equ 0FEh          ; USER_BANK_2 (8000-BFFFh)
+PORT_UBANK3   equ 0FFh          ; USER_BANK_3 (C000-FFFFh, содержит 1 КБ трамплин 0xFAC0..0xFF3F)
 
-EV_OWN_LO equ ev_tab & 0FFh         ; таблица владельцев событий (8 байт)
-EV_BIT_LO equ (ev_tab + 8) & 0FFh   ; таблица масок 1<<ev (8 байт)
+EV_OWN_LO equ ev_tab & 0FFh
+EV_BIT_LO equ (ev_tab + 8) & 0FFh
 
 ; =============================================================================
 ; ВХОДЫ ИЗ USER-РЕЖИМА
 ; =============================================================================
 
-; ---- syscall: из WRAP (OUT (F2h),A; JP k_entry). Supervisor, прерывания заблокированы.
+; ---- syscall: вход по OUT (F2h),A. Supervisor, hardware уже сделал sup_depth + 1.
 k_entry:
         ld   (tmp_usp),sp
         ld   sp,(cur_ktop)       ; стек ядра текущей задачи
@@ -87,9 +81,7 @@ k_entry:
         ld   c,a                 ; C = номер функции
         xor  a
         ld   (ctx_user),a
-        ld   a,CTRL_SUP
-        out  (0F0h),a            ; снять блокировку
-        ei                       ; ядро работает с разрешёнными прерываниями
+        out  (PORT_INT_ON),a     ; sup_depth: 1 -> 0 (восстанавливаем прерывания пользователя)
         ld   a,c
         cp   NFUNC
         jr   nc,k_bad
@@ -115,21 +107,21 @@ k_jpix: jp   (ix)
 sys_return:
         pop  ix                  ; IX = SP пользователя (IX - scratch по ABI)
         push af
-        ld   a,CTRL_USR
-        out  (0F0h),a            ; армировать выход, заблокировать прерывания
+        out  (PORT_INT_OFF),a    ; sup_depth: 0 -> 1 (маскируем до RET)
+        xor  a
+        out  (PORT_EXIT),a       ; взводим выход в User (bit 3 = 0)
         ld   a,1
         ld   (ctx_user),a
         pop  af
         ld   sp,ix
-        ret                      ; MMU выходит в user на M1 этого RET
-
+        ret                      ; MMU выходит в User на M1 этого RET и делает sup_depth - 1
 ; ---- прерывание (0038h: JP isr_wrap)
 isr_wrap:
         ex   af,af'              ; AF' - собственность ISR
         ld   a,(ctx_user)
         or   a
         jr   z,isr_kern
-        ; --- прервали пользователя: SP чужой, ничего не пушим до смены стека
+        ; --- прервали пользователя: hardware сделал sup_depth + 1 (маскировано)
         ld   (tmp_usp),sp
         ld   sp,(cur_ktop)
         ex   af,af'              ; AF пользователя на месте
@@ -139,8 +131,8 @@ isr_wrap:
         push hl                  ; кадр: [USP][HL][AF]
         xor  a
         ld   (ctx_user),a
-        call isr_fast            ; IFF=0: верхняя половина не прерывается
-        ei
+        call isr_fast            ; sup_depth == 1: верхняя половина не прерывается
+        out  (PORT_INT_ON),a     ; sup_depth: 1 -> 0 (нижняя половина прерываема)
         ld   a,(ev_pending)
         or   a
         call nz,evq_drain        ; нижняя половина: разбор очереди
@@ -157,9 +149,9 @@ isr_wrap:
         pop  de
         pop  bc
 irq_return:
-        ei
-        ld   a,CTRL_USR
-        out  (0F0h),a            ; армировать выход, заблокировать прерывания
+        out  (PORT_INT_OFF),a    ; sup_depth: 0 -> 1 (маскируем перед возвратом в User)
+        xor  a
+        out  (PORT_EXIT),a       ; взводим выход в User (bit 3 = 0)
         ld   a,1
         ld   (ctx_user),a
         pop  hl                  ; USP
@@ -167,7 +159,7 @@ irq_return:
         pop  hl                  ; HL пользователя
         pop  af                  ; AF пользователя
         ld   sp,(tmp_usp)
-        ret                      ; в user, туда, где прервали
+        ret                      ; выход в User на M1 этого RET, sup_depth: 1 -> 0
 
 ; ---- прервали ядро: стек валиден, только кладём событие, не переключаемся
 isr_kern:
@@ -189,10 +181,10 @@ isr_fast:
         ld   hl,0
         ld   b,EV_IRQ
         call evq_put
-        ld   hl,cur_quant        ; тик: квант вышел -> попросить перепланирование
+        ld   hl,cur_quant
         dec  (hl)
         jr   nz,if_done
-        ld   (hl),1              ; если сейчас нельзя - повторим на следующем тике
+        ld   (hl),1
         ld   a,1
         ld   (need_resched),a
 if_done:
@@ -205,19 +197,18 @@ if_done:
 ; ОЧЕРЕДЬ СОБЫТИЙ
 ; =============================================================================
 
-; ---- писатель (только ISR, IFF=0). Вход: B = ev, HL = arg. Портит A, C, DE
 evq_put:
         ld   a,(q_head)
-        ld   e,a                 ; E = куда писать
+        ld   e,a
         add  a,Q_ENT
         and  QSIZE-1
-        ld   c,a                 ; C = новый head
+        ld   c,a
         ld   a,(q_tail)
         cp   c
-        jr   z,evq_full          ; полно: теряем уведомление, считаем
+        jr   z,evq_full
         ld   d,evq >> 8
         ld   a,NOBODY
-        ld   (de),a              ; dst: определит ядро по таблице владельцев
+        ld   (de),a
         inc  e
         ld   a,b
         ld   (de),a
@@ -228,7 +219,7 @@ evq_put:
         ld   a,h
         ld   (de),a
         ld   a,c
-        ld   (q_head),a          ; публикуем ПОСЛЕДНИМ (одна 8-битная запись)
+        ld   (q_head),a
         ld   a,1
         ld   (ev_pending),a
         ret
@@ -237,37 +228,34 @@ evq_full:
         inc  (hl)
         ret
 
-; ---- читатель (только ядро): забрать всё и раздать по задачам
 evq_drain:
         xor  a
-        ld   (ev_pending),a      ; сбросить ДО чтения: опоздавший снова поднимет флаг
+        ld   (ev_pending),a
 dr_next:
         ld   a,(q_tail)
         ld   e,a
         ld   a,(q_head)
         cp   e
-        ret  z                   ; пусто
+        ret  z
         ld   d,evq >> 8
         ld   a,(de)
-        ld   b,a                 ; B = dst
+        ld   b,a
         inc  e
         ld   a,(de)
-        ld   c,a                 ; C = ev
+        ld   c,a
         inc  e
         ld   a,(de)
         ld   l,a
         inc  e
         ld   a,(de)
-        ld   h,a                 ; HL = arg
+        ld   h,a
         inc  e
         ld   a,e
         and  QSIZE-1
-        ld   (q_tail),a          ; слот свободен
+        ld   (q_tail),a
         call deliver
         jr   dr_next
 
-; ---- доставка: B = dst (NOBODY = по таблице), C = ev (0..7), HL = arg
-; Вызывается только из ядра (drain и sys_send), поэтому с ISR не гоняется.
 deliver:
         ld   a,b
         cp   NOBODY
@@ -276,24 +264,24 @@ deliver:
         or   EV_OWN_LO
         ld   e,a
         ld   d,ev_tab >> 8
-        ld   a,(de)              ; владелец этого события
+        ld   a,(de)
 dv_have:
         cp   MAXTASK
-        ret  nc                  ; нет владельца или мусор
+        ret  nc
         rrca
         rrca
-        rrca                     ; A = idx*32
+        rrca
         ld   e,a
         ld   d,tcb >> 8
         push de
-        pop  ix                  ; IX -> TCB получателя
+        pop  ix
         ld   (ix+T_ARG),l
-        ld   (ix+T_ARG+1),h      ; аргумент: "последний выигрывает" (уведомление)
+        ld   (ix+T_ARG+1),h
         ld   a,c
         or   EV_BIT_LO
         ld   e,a
         ld   d,ev_tab >> 8
-        ld   a,(de)              ; A = 1 << ev
+        ld   a,(de)
         or   (ix+T_EVPEND)
         ld   (ix+T_EVPEND),a
         ld   a,(ix+T_STATE)
@@ -301,14 +289,14 @@ dv_have:
         ret  nz
         ld   a,(ix+T_EVMASK)
         and  (ix+T_EVPEND)
-        ret  z                   ; ждёт другого
+        ret  z
         ld   (ix+T_STATE),ST_READY
         ld   a,(ix+T_PRIO)
         ld   hl,cur_prio
         cp   (hl)
         ret  z
         ret  c
-        ld   a,1                 ; проснулась важнее текущей
+        ld   a,1
         ld   (need_resched),a
         ret
 
@@ -316,24 +304,22 @@ dv_have:
 ; ПЛАНИРОВЩИК
 ; =============================================================================
 
-; ---- выбрать лучшую READY (при равенстве - следующая по кругу) и переключиться.
-; Вызывается только из ядра. Все регистры - scratch.
 schedule:
         ld   a,(ev_pending)
         or   a
-        call nz,evq_drain        ; кооперативная точка разбора очереди
+        call nz,evq_drain
         xor  a
         ld   (need_resched),a
         ld   a,QUANTUM
         ld   (cur_quant),a
-        ld   hl,(cur)            ; HL = лучший кандидат
+        ld   hl,(cur)
         ld   d,h
-        ld   e,l                 ; DE = бегунок
+        ld   e,l
         ld   b,MAXTASK
-        ld   c,0                 ; лучший приоритет
+        ld   c,0
 sc_loop:
         ld   a,e
-        add  a,T_SIZE            ; TCB в странице 256 байт: перенос не нужен, wrap бесплатный
+        add  a,T_SIZE
         ld   e,a
         push de
         pop  ix
@@ -342,8 +328,8 @@ sc_loop:
         jr   nz,sc_skip
         ld   a,(ix+T_PRIO)
         cp   c
-        jr   c,sc_skip           ; не лучше
-        jr   z,sc_skip           ; равный: оставляем первого после cur (round-robin)
+        jr   c,sc_skip
+        jr   z,sc_skip
         ld   c,a
         ld   h,d
         ld   l,e
@@ -352,32 +338,31 @@ sc_skip:
         ld   de,(cur)
         or   a
         sbc  hl,de
-        ret  z                   ; остаёмся на той же задаче
-        add  hl,de               ; HL = новый TCB
-        jp   switch_to           ; JP: его RET вернёт в вызывающего за новую задачу
+        ret  z
+        add  hl,de
+        jp   switch_to
 
-; ---- HL = TCB новой задачи (≠ cur)
-; Идея: возврат (RET) идёт на адрес, лежащий на стеке НОВОЙ задачи.
-;   - у ожидавшей: точка за её `call schedule`
-;   - у только что созданной: sys_return (см. task_create)
 switch_to:
         ld   de,(cur)
         push de
-        pop  iy                  ; IY -> старая
+        pop  iy                  ; IY -> старая задача
         push hl
-        pop  ix                  ; IX -> новая
+        pop  ix                  ; IX -> новая задача
         ld   hl,0
         add  hl,sp
         ld   (iy+T_KSP),l
-        ld   (iy+T_KSP+1),h      ; SP ядра старой сохранён
-        ; карта пользователя. Оптимизация: пропускать, если карты совпадают
+        ld   (iy+T_KSP+1),h
+        ; Полная карта пользователя (5 регистров Mapper v3: FB..FF)
         ld   a,(ix+T_MAP+0)
-        out  (MAP0),a
+        out  (PORT_USLOT),a
         ld   a,(ix+T_MAP+1)
-        out  (MAP1),a
+        out  (PORT_UBANK0),a
         ld   a,(ix+T_MAP+2)
-        out  (MAP2),a
-        ; >>> добавьте OUT для 4-го и 5-го регистров (T_MAP+3, T_MAP+4)
+        out  (PORT_UBANK1),a
+        ld   a,(ix+T_MAP+3)
+        out  (PORT_UBANK2),a
+        ld   a,(ix+T_MAP+4)
+        out  (PORT_UBANK3),a
         ld   (cur),ix
         ld   l,(ix+T_KTOP)
         ld   h,(ix+T_KTOP+1)
@@ -389,22 +374,20 @@ switch_to:
         ld   sp,hl
         ret
 
-; ---- создать задачу. IX = TCB (prio и T_MAP заполнены), DE = начальный USP
-; (по адресу USP в памяти задачи уже лежит адрес входа, как USTACK-2 в systest)
 task_create:
         push ix
         pop  hl
-        ld   h,0                 ; HL = idx*32 (TCB выровнена на 256)
+        ld   h,0
         add  hl,hl
-        add  hl,hl               ; idx*128
+        add  hl,hl
         ld   bc,kstk + KSTK
-        add  hl,bc               ; HL = вершина стека ядра
+        add  hl,bc
         ld   (ix+T_KTOP),l
         ld   (ix+T_KTOP+1),h
         dec  hl
         ld   (hl),d
         dec  hl
-        ld   (hl),e              ; [USP]
+        ld   (hl),e
         dec  hl
         ld   (hl),sys_return >> 8
         dec  hl
@@ -416,7 +399,6 @@ task_create:
         ld   (ix+T_STATE),ST_READY
         ret
 
-; ---- idle: задача 0, только ядро. HALT, пока нечего делать
 idle:
         ei
         call schedule
@@ -427,24 +409,20 @@ id_wait:
         or   (hl)
         jr   nz,idle
         ei
-        halt                     ; EI+HALT атомарны: событие не потеряется
+        halt
         jr   id_wait
 
-; =============================================================================
-; SYSCALL-ы. Вход: HL, DE - аргументы. Выход: HL, A, F
-; =============================================================================
 sys_exit:
         ld   ix,(cur)
         ld   (ix+T_STATE),ST_FREE
-        call schedule            ; не вернётся: FREE больше не выбирается
-        jr   $
+        call schedule
+        jr   \$
 
 sys_yield:
         call schedule
         or   a
         ret
 
-; ждать события. L = маска (бит = номер события). Возврат: A = пришедшие биты, HL = arg
 sys_wait:
         ld   ix,(cur)
         ld   (ix+T_EVMASK),l
@@ -453,21 +431,20 @@ sw_again:
         and  (ix+T_EVPEND)
         jr   nz,sw_got
         ld   (ix+T_STATE),ST_WAIT
-        call schedule            ; deliver() вернёт нас в READY
-        ld   ix,(cur)            ; IX после переключения чужой: перечитать
+        call schedule
+        ld   ix,(cur)
         jr   sw_again
 sw_got:
         ld   b,a
         cpl
         and  (ix+T_EVPEND)
-        ld   (ix+T_EVPEND),a     ; забрали биты
+        ld   (ix+T_EVPEND),a
         ld   l,(ix+T_ARG)
         ld   h,(ix+T_ARG+1)
         ld   a,b
-        or   a                   ; C=0
+        or   a
         ret
 
-; отправить событие. D = получатель (индекс), E = ev (0..7), HL = arg
 sys_send:
         ld   a,e
         cp   8
@@ -479,21 +456,18 @@ ss_ok:  ld   b,d
         call deliver
         ld   a,(need_resched)
         or   a
-        call nz,schedule         ; получатель важнее: отдать CPU сразу
+        call nz,schedule
         xor  a
         ret
 
 sys_tab: dw  sys_exit, sys_yield, sys_wait, sys_send
-NFUNC   equ ($ - sys_tab) / 2
+NFUNC   equ (\$ - sys_tab) / 2
 
-; =============================================================================
-; ДАННЫЕ
-; =============================================================================
-cur:          dw 0              ; TCB текущей задачи
-cur_ktop:     dw 0              ; вершина её стека ядра (копия T_KTOP)
+cur:          dw 0
+cur_ktop:     dw 0
 cur_prio:     db 1
 cur_quant:    db QUANTUM
-ctx_user:     db 0              ; 1 = выполняется user-код
+ctx_user:     db 0
 need_resched: db 0
 ev_pending:   db 0
 q_head:       db 0
@@ -501,14 +475,12 @@ q_tail:       db 0
 q_drop:       db 0
 tmp_usp:      dw 0
 
-        ds   (256 - ($ & 255)) & 255
-tcb:    ds   MAXTASK * T_SIZE   ; задача 0 = idle
-evq:    ds   QSIZE              ; кольцо; сразу за ним ev_tab (смещение 128, кратно 16)
-ev_tab: ds   8, NOBODY          ; ev -> индекс задачи-владельца (kernel_init заполняет)
+        ds   (256 - (\$ & 255)) & 255
+tcb:    ds   MAXTASK * T_SIZE
+evq:    ds   QSIZE
+ev_tab: ds   8, NOBODY
         db   01h,02h,04h,08h,10h,20h,40h,80h
 kstk:   ds   MAXTASK * KSTK
 ```
-
----
 
 *End of document.*

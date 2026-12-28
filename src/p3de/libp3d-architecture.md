@@ -2,7 +2,7 @@
 
 > **Part of the LX display documentation set.** Start at the [documentation map](index.md). This document is the **application-level graphics library** (libp3d): the Table Bank, the scene data structures, the GPU call ABI and the asset pipeline. The system layers below it are specified in [display-input-architecture.md](display-input-architecture.md) (architecture), [screen-manager.md](screen-manager.md) and [gpu-display-drivers.md](gpu-display-drivers.md).
 >
-> Related documents outside this set: [GPU Memory](../../gpu/04_memory.md), [MMU API](../../main/08-mmu-api.md), [BIOS Specification](../../main/15-bios-spec.md).
+> Related documents outside this set: [GPU Memory](../gpu/04_memory.md), [MMU API](../bios/02-driver-architecture.md), [BIOS Specification](../bios/02-driver-architecture.md).
 
 ## 1. Purpose, Scope and Central Idea
 

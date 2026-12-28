@@ -2,7 +2,7 @@
 
 | Value | Name | Description |
 | --- | --- | --- |
-| 0..0 | <a id="F4XX"></a>**F4XX** | Port A (PSG data), RW |
-| 1..1 | <a id="F5XX"></a>**F5XX** | Port B (Vsync, PrnBusy, Tape), R |
-| 2..2 | <a id="F6XX"></a>**F6XX** | Port C (KeybRow, Tape, PSG Control), W |
-| 3..3 | <a id="F7XX"></a>**F7XX** | Control register, W |
+| 0..0 | <a id="F4xx"></a>**F4xx** | Port A (PSG data), RW |
+| 1..1 | <a id="F5xx"></a>**F5xx** | Port B (Vsync, PrnBusy, Tape), R |
+| 2..2 | <a id="F6xx"></a>**F6xx** | Port C (KeybRow, Tape, PSG Control), W |
+| 3..3 | <a id="F7xx"></a>**F7xx** | Control register, W |

@@ -71,7 +71,7 @@
 <text x="95.6" y="649" font-size="12" text-anchor="end" fill="#000000" class="m">0xF50000</text>
 <rect x="103.6" y="652" width="340" height="58" fill="#DCE8F6" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="677.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">USER_SPACE</text>
-<text x="273.6" y="693" font-size="11" text-anchor="middle" fill="#555555">User program runs here</text>
+<text x="273.6" y="693" font-size="11" text-anchor="middle" fill="#555555">User program TPA &amp; 1KB user trampoline</text>
 <text x="455.6" y="685" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="663" font-size="12" text-anchor="end" fill="#000000" class="m">0xF4FFFF</text>
 <text x="95.6" y="707" font-size="12" text-anchor="end" fill="#000000" class="m">0xF40000</text>
@@ -81,7 +81,7 @@
 <text x="95.6" y="741" font-size="12" text-anchor="end" fill="#000000" class="m">0xF10000</text>
 <rect x="103.6" y="744" width="340" height="58" fill="#DCE8F6" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="769.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">LX_DOS</text>
-<text x="273.6" y="785" font-size="11" text-anchor="middle" fill="#555555">LX dos shell runs here</text>
+<text x="273.6" y="785" font-size="11" text-anchor="middle" fill="#555555">LX-DOS shell and resident OS code</text>
 <text x="455.6" y="777" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="755" font-size="12" text-anchor="end" fill="#000000" class="m">0xF0FFFF</text>
 <text x="95.6" y="799" font-size="12" text-anchor="end" fill="#000000" class="m">0xF00000</text>
@@ -91,7 +91,7 @@
 <text x="95.6" y="833" font-size="12" text-anchor="end" fill="#000000" class="m">0xED0000</text>
 <rect x="103.6" y="836" width="340" height="58" fill="#DCE8F6" stroke="#000000" stroke-width="1.5"/>
 <text x="273.6" y="861.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">DRIVER_OVERLAYS</text>
-<text x="273.6" y="877" font-size="11" text-anchor="middle" fill="#555555">Driver Overlays</text>
+<text x="273.6" y="877" font-size="11" text-anchor="middle" fill="#555555">Driver Overlays (OVL_VBUF_P1, OVL_GPU_P1, OVL_SCR_P1)</text>
 <text x="455.6" y="869" font-size="11" text-anchor="start" fill="#555555">rw · 64 KiB</text>
 <text x="95.6" y="847" font-size="12" text-anchor="end" fill="#000000" class="m">0xECFFFF</text>
 <text x="95.6" y="891" font-size="12" text-anchor="end" fill="#000000" class="m">0xEC0000</text>

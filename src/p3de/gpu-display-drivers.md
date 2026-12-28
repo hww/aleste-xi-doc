@@ -7,7 +7,7 @@
 
 > **Part of the LX display documentation set.** Map and reading order: [index.md](index.md). System architecture and the video mode table: [display-input-architecture.md](display-input-architecture.md). The caller of these drivers: [screen-manager.md](screen-manager.md). Scene data and the GPU call ABI: [libp3d-architecture.md](libp3d-architecture.md). Open points: [open-issues.md](open-issues.md).
 
-> **Conventions.** Port, register, bit and constant names are symbolic (`GPU_REG_*`, `DISP_REG_*`, `IRQ_SRC_*`); their values belong to the hardware specification. Timings are Z80 T-states and are targets to be verified on hardware (BIOS specification, section 13). Terms, states, error codes and the calling convention follow the **LX BIOS Driver Architecture Specification** (`15-bios-spec.md`, version 1.3 or later: slot entries and method indices, section 6) and the driver placement rules.
+> **Conventions.** Port, register, bit and constant names are symbolic (`GPU_REG_*`, `DISP_REG_*`, `IRQ_SRC_*`); their values belong to the hardware specification. Timings are Z80 T-states and are targets to be verified on hardware (BIOS specification, section 13). Terms, states, error codes and the calling convention follow the **LX BIOS Driver Architecture Specification** (`../bios/02-driver-architecture.md`, version 1.3 or later: slot entries and method indices, section 6) and the driver placement rules.
 
 ## 1. Purpose and scope
 
