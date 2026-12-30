@@ -10,8 +10,4 @@
 | <a id="Signals"></a>**Signals** | 16 | SPI 4, I2C 2, control 3, GPIO 2, audio 5 |
 | <a id="Reserve"></a>**Reserve** | 3 | B6, A10, A11 |
 
-**Notes:**
-
-- 36 contacts in total.
-- If MCLK turns out to be unnecessary, B18 can become DGND.
-- Position numbering and the key location are quoted from memory; verify against the connector datasheet.
+<sub>Notes:<br>1) 36 contacts in total.<br>2) If MCLK turns out to be unnecessary, B18 can become DGND.<br>3) Position numbering and the key location are quoted from memory; verify against the connector datasheet.</sub>

@@ -8,7 +8,4 @@
 | 4 | <a id="Default"></a>**Default** | All MASK = 0: the lower channel number wins, so CPU channels outrank SPI channels |
 | 5 | <a id="Override"></a>**Override** | A driver can raise MASK of an SPI channel while it talks to a latency-sensitive module |
 
-**Notes:**
-
-- Masks are not merged with a bitwise OR: OR would produce a value no channel owns. The arbiter selects the winning key.
-- Arbitration against the audio engine and the GPU on the shared memory path is outside this table (see open items).
+<sub>Notes:<br>1) Masks are not merged with a bitwise OR: OR would produce a value no channel owns. The arbiter selects the winning key.<br>2) Arbitration against the audio engine and the GPU on the shared memory path is outside this table (see open items).</sub>

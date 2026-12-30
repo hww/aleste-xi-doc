@@ -10,6 +10,4 @@
 | <a id="FMT"></a>**FMT** | [10:8] | 3 | pixel format (see v2_channel_format) |
 | <a id="PAGE"></a>**PAGE** | [7:0] | 8 | page number (8 bits), 64 KB per page |
 
-**Notes:**
-
-- Reset 0 => FMT=16bpp, PAGE=0, CLIP_ON=0, SHR_X=0, SHR_Y=0.
+<sub>Note. Reset 0 => FMT=16bpp, PAGE=0, CLIP_ON=0, SHR_X=0, SHR_Y=0.</sub>

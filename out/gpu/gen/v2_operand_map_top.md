@@ -18,9 +18,4 @@
 | 44..47 | <a id="DATA_0..3_"></a>**DATA[0..3]** | D: unpacked pixel (KEY if clipped); then pos += step | A: pixel in, starts pixel operation; then pos += step; operand[1..0] = channel |
 | 48..63 | <a id="BANK_WINDOW"></a>**BANK_WINDOW** | - | write-only banked register; group = dst[3:2], channel = dst[1:0], bank = BANK |
 
-**Notes:**
-
-- BANK write takes effect on the next instruction (X-stage decode, in-order, no hold).
-- Banks 5..7 are reserved: writes to the window are ignored, no error.
-- RTL reference: 38 ROML, 39 ROMH, 40 ROMA, 41 MHI, 42 BANK, 44..47 DATA (gpu_top.sv).
-- A DATA access waits until the channel's address is ready: one cycle after a write to its POS, CLIP or SURF registers, or after its previous access. A DATA write first latches A (one cycle), then makes the access.
+<sub>Notes:<br>1) BANK write takes effect on the next instruction (X-stage decode, in-order, no hold).<br>2) Banks 5..7 are reserved: writes to the window are ignored, no error.<br>3) RTL reference: 38 ROML, 39 ROMH, 40 ROMA, 41 MHI, 42 BANK, 44..47 DATA (gpu_top.sv).<br>4) A DATA access waits until the channel's address is ready: one cycle after a write to its POS, CLIP or SURF registers, or after its previous access. A DATA write first latches A (one cycle), then makes the access.</sub>

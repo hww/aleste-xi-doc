@@ -103,6 +103,8 @@ Magic Sound 2 (rev. D) addresses these limitations and adds external SAI / FX / 
 
 ![Rev. D: Global & Mixer Registers Map](gen/ms2d_global_map.svg)
 
+*Figure 1 — Rev. D: Global & Mixer Registers Map*
+
 **Table 1 — Rev. D: Global & Mixer Registers Map**
 
 | Offset | Name | Description |
@@ -285,6 +287,8 @@ Magic Sound 2 (rev. D) addresses these limitations and adds external SAI / FX / 
 Base addresses: channel 0 = `0x20`, channel 1 = `0x30`, channel 2 = `0x40`, channel 3 = `0x50`. Each channel has 16 registers.
 
 ![Rev. D: Channel Registers Map (Base 0x20/0x30/0x40/0x50)](gen/ms2d_channel_map.svg)
+
+*Figure 2 — Rev. D: Channel Registers Map (Base 0x20/0x30/0x40/0x50)*
 
 **Table 2 — Rev. D: Channel Registers Map (Base 0x20/0x30/0x40/0x50)**
 

@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="677.6" height="416" viewBox="0 0 677.6 416">
+<svg xmlns="http://www.w3.org/2000/svg" width="622" height="311" viewBox="22 83 622 311">
+<title>Slot power-up sequence</title>
 <defs>
 <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
 <rect width="6" height="6" fill="#FFFFFF"/><line x1="0" y1="0" x2="0" y2="6" stroke="#B0B0B0" stroke-width="2"/></pattern>
@@ -8,9 +9,7 @@
 <path d="M0 0L10 5L0 10z" fill="#000000"/></marker>
 </defs>
 <style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.m{font-family:ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace}</style>
-<rect width="677.6" height="416" fill="#FFFFFF"/>
-<text x="32" y="38" font-size="22" font-weight="700" fill="#000000">Slot power-up sequence</text>
-<text x="32" y="62" font-size="14" fill="#555555">+/-12 V are applied only after the ID EEPROM has been verified</text>
+<rect x="22" y="83" width="622" height="311" fill="#FFFFFF"/>
 <line x1="133.6" y1="108" x2="133.6" y2="388" stroke="#CCCCCC" stroke-width="1"/>
 <text x="169.6" y="100" font-size="11" text-anchor="middle" fill="#666666" class="m">off</text>
 <line x1="205.6" y1="108" x2="205.6" y2="388" stroke="#CCCCCC" stroke-width="1"/>

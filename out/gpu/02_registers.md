@@ -50,6 +50,10 @@ A read takes one cycle (`q_a <= mem[ra]` on `posedge clk`), a write takes one cy
 
 ![regfile: write mem[wa] on posedge; synchronous read on rd_en_i with write-through bypass](gen/timing_regfile.svg)
 
+*Figure 1 — regfile: write mem[wa] on posedge; synchronous read on rd_en_i with write-through bypass*
+
+<sub>Notes:<br>1) Two EBR copies with write-through bypass (byp_a/byp_b) when wr_addr_i == op_addr_i on rd_en_i=1.<br>2) When rd_en_i (adv) is 0 during a stall, operand outputs hold their captured values.</sub>
+
 ## System Registers
 
 System registers (32..42, 43 reserved) are available as a source in any instruction, and as a destination only in `MOV`. They provide access to flags, channel status, CALL/RET shadow, loop counter, ROM access, the MUL high half, and the channel register bank (`BANK`).

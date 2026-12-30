@@ -87,6 +87,8 @@ Three I/O ports are used to access the timer.
 
 ![System Timer Port Map (Rev 6, lx_sys.sv)](gen/timer_regmap.svg)
 
+*Figure 1 — System Timer Port Map (Rev 6, lx_sys.sv)*
+
 **Table 1 — System Timer Port Map (Rev 6, lx_sys.sv)**
 
 | Offset | Name | Access | Reset | Description |
@@ -181,6 +183,8 @@ Writing `F5` is the final step of programming a target timestamp.
 `F6` combines status reads and control writes.
 
 ![Timer F6h Bit Layout](gen/timer_f6_bits.svg)
+
+*Figure 2 — Timer F6h Bit Layout*
 
 **Table 2 — Timer F6h Bit Layout**
 

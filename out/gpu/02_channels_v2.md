@@ -91,12 +91,7 @@ Changes with respect to the first draft:
 | 44..47 | <a id="DATA_0..3_"></a>**DATA[0..3]** | D: unpacked pixel (KEY if clipped); then pos += step | A: pixel in, starts pixel operation; then pos += step; operand[1..0] = channel |
 | 48..63 | <a id="BANK_WINDOW"></a>**BANK_WINDOW** | - | write-only banked register; group = dst[3:2], channel = dst[1:0], bank = BANK |
 
-**Notes:**
-
-- BANK write takes effect on the next instruction (X-stage decode, in-order, no hold).
-- Banks 5..7 are reserved: writes to the window are ignored, no error.
-- RTL reference: 38 ROML, 39 ROMH, 40 ROMA, 41 MHI, 42 BANK, 44..47 DATA (gpu_top.sv).
-- A DATA access waits until the channel's address is ready: one cycle after a write to its POS, CLIP or SURF registers, or after its previous access. A DATA write first latches A (one cycle), then makes the access.
+<sub>Notes:<br>1) BANK write takes effect on the next instruction (X-stage decode, in-order, no hold).<br>2) Banks 5..7 are reserved: writes to the window are ignored, no error.<br>3) RTL reference: 38 ROML, 39 ROMH, 40 ROMA, 41 MHI, 42 BANK, 44..47 DATA (gpu_top.sv).<br>4) A DATA access waits until the channel's address is ready: one cycle after a write to its POS, CLIP or SURF registers, or after its previous access. A DATA write first latches A (one cycle), then makes the access.</sub>
 
 
 - `BANK` is **global** (one for the whole GPU): configuring several channels in the same bank needs no switches.
@@ -133,9 +128,7 @@ integer parts are 16-bit two's complement, fractions 16-bit unsigned; all others
 | 56..59 | <a id="DXF_0..3_"></a>**DXF[0..3]** | - | step X fractional part |
 | 60..63 | <a id="DYF_0..3_"></a>**DYF[0..3]** | - | step Y fractional part |
 
-**Notes:**
-
-- Old STEP (12.4) maps to DXI = STEP >> 4, DXF = (STEP & 15) << 12, DYI = DYF = 0.
+<sub>Note. Old STEP (12.4) maps to DXI = STEP >> 4, DXF = (STEP & 15) << 12, DYI = DYF = 0.</sub>
 
 
 **Bank 2 `CLIP`** - per window:
@@ -149,9 +142,7 @@ integer parts are 16-bit two's complement, fractions 16-bit unsigned; all others
 | 56..59 | <a id="XMAX_0..3_"></a>**XMAX[0..3]** | - | clip X max (inclusive) |
 | 60..63 | <a id="YMAX_0..3_"></a>**YMAX[0..3]** | - | clip Y max (inclusive) |
 
-**Notes:**
-
-- Active only when MODE.CLIP_ON = 1. Clipped write: no cache access, no overflow error, position still advances. Clipped read returns KEY.
+<sub>Note. Active only when MODE.CLIP_ON = 1. Clipped write: no cache access, no overflow error, position still advances. Clipped read returns KEY.</sub>
 
 
 **Bank 3 `PEN`** - per primitive:
@@ -187,6 +178,8 @@ All banked registers reset to 0, `BANK = 0`. This gives: `PITCH = 0` (linear mod
 
 ![Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0}); 64 KB per page](gen/v2_memory_map.svg)
 
+*Figure 1 — Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0}); 64 KB per page*
+
 **Table 8 — Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0}); 64 KB per page**
 
 | Range | Name | Size | Access | Purpose |
@@ -195,9 +188,7 @@ All banked registers reset to 0, `BANK = 0`. This gives: `PITCH = 0` (linear mod
 | `0x010000`–`0xFEFFFF` | <a id="..."></a>**...** | 16256 KiB | rw | Pages 1..254 (each 64 KB) |
 | `0xFF0000`–`0xFFFFFF` | <a id="PAGE_0xFF"></a>**PAGE 0xFF** | 64 KiB | rw | Page 255 (last 64 KB) |
 
-**Notes:**
-
-- 8 + 15 + 1 = 24 bits: 256 pages x 32768 words x 2 bytes = 16 MB. The previous text (128 KB per page) contradicted the formula.
+<sub>Note. 8 + 15 + 1 = 24 bits: 256 pages x 32768 words x 2 bytes = 16 MB. The previous text (128 KB per page) contradicted the formula.</sub>
 
 
 ## 3. Position, Address Generation, Clipping
@@ -256,6 +247,8 @@ Written via `SURF.MODE_PAGE`:
 
 ![Channel MODE (per channel; word written via SURF.MODE_PAGE)](gen/v2_mode_bitfield.svg)
 
+*Figure 2 — Channel MODE (per channel; word written via SURF.MODE_PAGE)*
+
 **Table 9 — Channel MODE (per channel; word written via SURF.MODE_PAGE)**
 
 | Field | Bits | Width | Description |
@@ -268,9 +261,7 @@ Written via `SURF.MODE_PAGE`:
 | <a id="FMT"></a>**FMT** | [10:8] | 3 | pixel format (see v2_channel_format) |
 | <a id="PAGE"></a>**PAGE** | [7:0] | 8 | page number (8 bits), 64 KB per page |
 
-**Notes:**
-
-- Reset 0 => FMT=16bpp, PAGE=0, CLIP_ON=0, SHR_X=0, SHR_Y=0.
+<sub>Note. Reset 0 => FMT=16bpp, PAGE=0, CLIP_ON=0, SHR_X=0, SHR_Y=0.</sub>
 
 
 - `CLIP_ON` - clip against the CLIP bank (§3.3).
@@ -289,6 +280,8 @@ Written via `SURF.MODE_PAGE`:
 
 ![ALU_CTL (16 bits, PEN bank group 2)](gen/v2_alu_ctl_bitfield.svg)
 
+*Figure 3 — ALU_CTL (16 bits, PEN bank group 2)*
+
 **Table 10 — ALU_CTL (16 bits, PEN bank group 2)**
 
 | Field | Bits | Width | Description |
@@ -302,11 +295,7 @@ Written via `SURF.MODE_PAGE`:
 | <a id="SX"></a>**SX** | [5:4] | 2 | X source: 0=A, 1=B, 2=D, 3=K |
 | <a id="OP"></a>**OP** | [3:0] | 4 | ALU operation (see v2_pixel_alu_ops) |
 
-**Notes:**
-
-- Reset 0x0000 => OP=PASS, SX=A, REL=always, DEN=0: copy-A default.
-- NEED_D = (SX==D) | (SY==D) | (REL in 1..6 & CS != 0). If 0: one masked cache write, no read, at every W.
-- All operands are unsigned W-bit values (W by FMT: 16/8/4/2/1); datapath 16 bits wide, bits above W forced to 0.
+<sub>Notes:<br>1) Reset 0x0000 => OP=PASS, SX=A, REL=always, DEN=0: copy-A default.<br>2) NEED_D = (SX==D) | (SY==D) | (REL in 1..6 & CS != 0). If 0: one masked cache write, no read, at every W.<br>3) All operands are unsigned W-bit values (W by FMT: 16/8/4/2/1); datapath 16 bits wide, bits above W forced to 0.</sub>
 
 
 ### 5.2 Operands and width

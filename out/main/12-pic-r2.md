@@ -50,6 +50,8 @@ from the base address.
 
 ![PIC Register Map (lx_sys.sv)](gen/pic_regmap_v2.svg)
 
+*Figure 1 — PIC Register Map (lx_sys.sv)*
+
 **Table 1 — PIC Register Map (lx_sys.sv)**
 
 | Offset | Name | Access | Description |

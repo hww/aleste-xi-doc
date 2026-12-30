@@ -19,7 +19,4 @@
 | 20 | <a id="SAR"></a>**SAR** | cls=10, fn=10: arithmetic shift right |
 | 24 | <a id="MUL"></a>**MUL** | cls=11, fn=00: d = (d * s)[15:0] signed; high 16 to MHI |
 
-**Notes:**
-
-- Writing to ZERO discards the result. NOP = MOV ZERO, ZERO.
-- TST/CMP are encoded in the assembler with WRITE=0; dedicated opcodes 28/30 are equivalent to AND/SUB with WRITE=0.
+<sub>Notes:<br>1) Writing to ZERO discards the result. NOP = MOV ZERO, ZERO.<br>2) TST/CMP are encoded in the assembler with WRITE=0; dedicated opcodes 28/30 are equivalent to AND/SUB with WRITE=0.</sub>

@@ -7,6 +7,4 @@
 | 56..59 | <a id="DXF_0..3_"></a>**DXF[0..3]** | - | step X fractional part |
 | 60..63 | <a id="DYF_0..3_"></a>**DYF[0..3]** | - | step Y fractional part |
 
-**Notes:**
-
-- Old STEP (12.4) maps to DXI = STEP >> 4, DXF = (STEP & 15) << 12, DYI = DYF = 0.
+<sub>Note. Old STEP (12.4) maps to DXI = STEP >> 4, DXF = (STEP & 15) << 12, DYI = DYF = 0.</sub>

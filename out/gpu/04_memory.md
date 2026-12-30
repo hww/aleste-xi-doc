@@ -8,6 +8,8 @@ The 24-bit address space is `{PAGE[7:0], WORD[14:0], 1'b0}` — 256 pages of 64 
 
 ![Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})](gen/memory_map.svg)
 
+*Figure 1 — Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})*
+
 **Table 1 — Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})**
 
 | Range | Name | Size | Access | Purpose |
@@ -16,9 +18,7 @@ The 24-bit address space is `{PAGE[7:0], WORD[14:0], 1'b0}` — 256 pages of 64 
 | `0x010000`–`0xFEFFFF` | <a id="..."></a>**...** | 16256 KiB | rw | Pages 1..254 (each 64 KB) |
 | `0xFF0000`–`0xFFFFFF` | <a id="PAGE_0xFF"></a>**PAGE 0xFF** | 64 KiB | rw | Page 255 (last 64 KB) |
 
-**Notes:**
-
-- In RTL addr24 = {page[7:0], word[14:0], 1'b0}. Address space is 16 MB, divided into 256 pages of 64 KB each.
+<sub>Note. In RTL addr24 = {page[7:0], word[14:0], 1'b0}. Address space is 16 MB, divided into 256 pages of 64 KB each.</sub>
 
 
 
@@ -40,6 +40,8 @@ On the Aleste LX the GPU shares the SDRAM with the CPU and video through `memory
 
 ![Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})](gen/memory_map_mister.svg)
 
+*Figure 2 — Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})*
+
 **Table 2 — Memory Map (24-bit physical address = {PAGE[7:0], WORD[14:0], 1'b0})**
 
 | Range | Name | Size | Access | Purpose |
@@ -49,14 +51,16 @@ On the Aleste LX the GPU shares the SDRAM with the CPU and video through `memory
 | `0x800000`–`0xBFFFFF` | <a id="SLOT_2"></a>**SLOT 2** | 4 MiB | rw | Tape image. The OSD loads CDT/TZX files at 800000, up to 4 MB. |
 | `0xC00000`–`0xFFFFFF` | <a id="SLOT_3"></a>**SLOT 3** | 4 MiB | rw | Native (LX) memory, see below. |
 
-**Notes:**
-
-- In RTL addr24 = {page[7:0], word[14:0], 1'b0}. Address space is 16 MB, divided into 256 pages of 64 KB each.
+<sub>Note. In RTL addr24 = {page[7:0], word[14:0], 1'b0}. Address space is 16 MB, divided into 256 pages of 64 KB each.</sub>
 
 
 ### SLOTS 3
 
 ![C-Banks Layout (Fixed)](gen/memory_map_slot3.svg)
+
+*Figure 3 — C-Banks Layout (Fixed)*
+
+<sub>Notes:<br>1) Color indicates the physical SDRAM internal bank: BA[1:0] = PAGE[1:0] = addr[17:16].<br>2) The MMIO range is decoded on the bus and never reaches the SDRAM. In legacy mode, I/O also goes to FF0000 + port. Everything else in slot 3 is free RAM, for example for GPU surfaces, MS2 samples or a future RAM disk.</sub>
 
 - **SDRAM controller** (`OPEN_PAGE=1`):
   - one open row per bank, with no auto-precharge;
@@ -90,6 +94,8 @@ COL[8:0]  = addr[9:1]
 
 ![SDRAM Internal Banks Mapping (BA[1:0] = addr[17:16], 4 Banks x 4 MB)](gen/sdram_internal_banks.svg)
 
+*Figure 4 — SDRAM Internal Banks Mapping (BA[1:0] = addr[17:16], 4 Banks x 4 MB)*
+
 **Table 3 — SDRAM Internal Banks Mapping (BA[1:0] = addr[17:16], 4 Banks x 4 MB)**
 
 | Range | Name | Size | Access | Purpose |
@@ -103,12 +109,7 @@ COL[8:0]  = addr[9:1]
 | `0xFE0000`–`0xFEFFFF` | <a id="SDRAM_BANK_2__BA_2_"></a>**SDRAM BANK 2 (BA=2)** | 64 KiB | rw | Page 0xFE (64 KB) — Physical SDRAM Bank 2 |
 | `0xFF0000`–`0xFFFFFF` | <a id="SDRAM_BANK_3__BA_3_"></a>**SDRAM BANK 3 (BA=3)** | 64 KiB | rw | Page 0xFF (64 KB) — Physical SDRAM Bank 3 |
 
-**Notes:**
-
-- BA[1:0] = addr[17:16] (low 2 bits of the 64 KB page).
-- ROW[12:0] = {1'b0, addr[23:18], addr[15:10]} (1 KB per open row).
-- COL[8:0] = addr[9:1] (addr[0] selects byte).
-- Consecutive 64 KB pages reside in different physical SDRAM banks, allowing simultaneous open rows without PRECHARGE/ACTIVE penalties.
+<sub>Notes:<br>1) BA[1:0] = addr[17:16] (low 2 bits of the 64 KB page).<br>2) ROW[12:0] = {1'b0, addr[23:18], addr[15:10]} (1 KB per open row).<br>3) COL[8:0] = addr[9:1] (addr[0] selects byte).<br>4) Consecutive 64 KB pages reside in different physical SDRAM banks, allowing simultaneous open rows without PRECHARGE/ACTIVE penalties.</sub>
 
 
 MiSTer (8 MB chip, 4096 rows × 256 columns × 4 banks) can't hold 16 MB. The arbiter folds the four slots into windows: slot 0 → 2 MB at 000000, slot 1 → 1 MB at 200000, slot 3 → 1 MB at 300000, and slot 2 (tape) → 4 MB at 400000. Beyond that, addresses repeat. It still uses the original row/column order (row from the low bits), without open-page mode.

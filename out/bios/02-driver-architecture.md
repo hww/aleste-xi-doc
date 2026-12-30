@@ -2,7 +2,9 @@
 
 | Version | Date       | Changes | Author |
 |---------|------------|---------|--------|
-| 1.4     | 2026-12-28 | Finalized 5-byte `DRV_VTABLE` hooks (`VHOOK_DIRECT`, `VHOOK_OVL` via `RST 28h`, `VHOOK_USER` via `RST 20h` + `RET`), 1 KB user trampoline (`0xFAC0..0xFF3F` = 230 slots), build-time 5-byte grid verification in `mkrom`, and Window 3 system layout (`![Window 3 System Area (0xC000..0xFFFF)](gen/drv_top_layout.svg)`) | hww |
+| 1.4     | 2026-12-28 | Finalized 5-byte `DRV_VTABLE` hooks (`VHOOK_DIRECT`, `VHOOK_OVL` via `RST 28h`, `VHOOK_USER` via `RST 20h` + `RET`), 1 KB user trampoline (`0xFAC0..0xFF3F` = 230 slots), build-time 5-byte grid verification in `mkrom`, and Window 3 system layout (`![Window 3 System Area (0xC000..0xFFFF)](gen/drv_top_layout.svg)
+
+*Figure 1 — Window 3 System Area (0xC000..0xFFFF)*`) | hww |
 | 1.3     | 2026-12-24 | Dual-environment slots, `RST 20h` user-environment hook with `RST_SRC` hardware address latch, `INT_OFF`/`INT_ON` critical sections | hww |
 | 1.2     | 2026-11-05 | Converted to Markdown; corrected call-cost model, state diagram, and `activate_driver` | hww |
 | 1.1     | 2026-01-01 | Simplified API, added memory context, fixed states | hww |
@@ -131,6 +133,7 @@ __audio_activate_driver:
 | `0030h` | `RST_SYS_CALL` | Reserved supervisor system gate before `0038h` |
 | `0038h` | — | Maskable interrupt (`IM 1` -> `JP __int_isr`) |
 | `0066h` | — | Non-maskable interrupt (`NMI`) |
+
 ---
 
 ## 7. Memory placement & Window 3 layout
@@ -139,7 +142,11 @@ The memory organization of the kernel and Window 3 system area is generated from
 
 ![C-Banks Kernel Layout (Z80 64 KB Windows)](gen/os_cbanks_kernel.svg)
 
+*Figure 2 — C-Banks Kernel Layout (Z80 64 KB Windows)*
+
 ![Window 3 System Area (0xC000..0xFFFF)](gen/drv_top_layout.svg)
+
+*Figure 3 — Window 3 System Area (0xC000..0xFFFF)*
 
 ### Placement rules
 
@@ -235,6 +242,10 @@ __palette_12b_vtable:
 ## Appendix C: Physical C-Banks Layout
 
 ![C-Banks Layout (Fixed)](gen/os_cbanks.svg)
+
+*Figure 4 — C-Banks Layout (Fixed)*
+
+<sub>Notes:<br>1) Color indicates the physical SDRAM internal bank: BA[1:0] = PAGE[1:0] = addr[17:16].<br>2) The MMIO range is decoded on the bus and never reaches the SDRAM. In legacy mode, I/O also goes to FF0000 + port. Everything else in slot 3 is free RAM, for example for GPU surfaces, MS2 samples or a future RAM disk.</sub>
 
 - Color indicates the physical SDRAM internal bank: `BA[1:0] = PAGE[1:0] = addr[17:16]`.
 - The MMIO range (`0xFF0000..0xFFFFFF`) is decoded on the bus and never reaches SDRAM.

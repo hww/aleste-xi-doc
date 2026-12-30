@@ -11,9 +11,4 @@
 | `0xFE0000`–`0xFEFFFF` | <a id="SDRAM_BANK_2__BA_2_"></a>**SDRAM BANK 2 (BA=2)** | 64 KiB | rw | Page 0xFE (64 KB) — Physical SDRAM Bank 2 |
 | `0xFF0000`–`0xFFFFFF` | <a id="SDRAM_BANK_3__BA_3_"></a>**SDRAM BANK 3 (BA=3)** | 64 KiB | rw | Page 0xFF (64 KB) — Physical SDRAM Bank 3 |
 
-**Notes:**
-
-- BA[1:0] = addr[17:16] (low 2 bits of the 64 KB page).
-- ROW[12:0] = {1'b0, addr[23:18], addr[15:10]} (1 KB per open row).
-- COL[8:0] = addr[9:1] (addr[0] selects byte).
-- Consecutive 64 KB pages reside in different physical SDRAM banks, allowing simultaneous open rows without PRECHARGE/ACTIVE penalties.
+<sub>Notes:<br>1) BA[1:0] = addr[17:16] (low 2 bits of the 64 KB page).<br>2) ROW[12:0] = {1'b0, addr[23:18], addr[15:10]} (1 KB per open row).<br>3) COL[8:0] = addr[9:1] (addr[0] selects byte).<br>4) Consecutive 64 KB pages reside in different physical SDRAM banks, allowing simultaneous open rows without PRECHARGE/ACTIVE penalties.</sub>

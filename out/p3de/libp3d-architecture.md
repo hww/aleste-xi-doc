@@ -97,6 +97,8 @@ The GPU operates on 64 KB banks. Adjacent banks reside in separate SDRAM banks a
 
 ![Video Table Buffer](gen/p3d_buffers.svg)
 
+*Figure 1 — Video Table Buffer*
+
 Guidelines:
 
 - Put the pixel data banks away from the framebuffer banks (different SDRAM banks), so reads and writes proceed in parallel.
@@ -226,6 +228,8 @@ A tile occupies `2^k` bytes (`k` = log2 of tile width x height x bytes per pixel
 ```
 
 ![Tilemap Cell Word (u16)](gen/p3d_map_tile.svg)
+
+*Figure 2 — Tilemap Cell Word (u16)*
 
 Bits 0-3 are the same for every tile size:
 
@@ -385,6 +389,10 @@ The tile data bank, tile size and mask are not in the layer: they belong to the 
 
 ![Layer.flags / GpuClientArgs.flags (u8)](gen/p3d_layer_flags.svg)
 
+*Figure 3 — Layer.flags / GpuClientArgs.flags (u8)*
+
+<sub>Note. GpuClientArgs.flags uses the same mask. shift_tbl lives in Layer.shift_tbl; direct calls to sh_bitmap/sh_floor/sh_tilemap_scroll do not initialize it.</sub>
+
 `GpuClientArgs.flags` uses the same mask. `shift_tbl` lives in `Layer.shift_tbl`; direct calls to `sh_bitmap`/`sh_floor`/`sh_tilemap_scroll` do not initialize it.
 
 ### 5.4. Sprite (10 bytes)
@@ -406,6 +414,10 @@ struct Sprite {            // 10 bytes
 - Metasprites and animation are handled by the Z80 library (section 6.5).
 
 ![Sprite.arg / Particle.arg (u16)](gen/p3d_sprite_arg.svg)
+
+*Figure 4 — Sprite.arg / Particle.arg (u16)*
+
+<sub>Note. Particle.arg uses the same bit layout plus P3D_PARTICLE_ARG_INACTIVE = 0xFFFF to skip an inactive particle.</sub>
 
 `Particle.arg` uses the same bit layout plus `P3D_PARTICLE_ARG_INACTIVE = 0xFFFF` to skip an inactive particle.
 

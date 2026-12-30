@@ -19,8 +19,4 @@
 | ST_WRITEBACK | ST_IDLE | wb_ack_i | DMASK = 0, invalidate, flush_ack |
 | ST_IDLE | ST_IDLE | FLUSH && !dirty && buffer empty | invalidate, flush_ack (flush_noop) |
 
-**Notes:**
-
-- The posted write buffer (one word, shared by the four channels) drains to memory on its own, in any state. While it is busy, Wishbone carries its write; ST_FILL and ST_WRITEBACK wait for it.
-- Order of priority in ST_IDLE: pending page change, then FLUSH, then the channel access.
-- The cache is a 4-channel single-word buffer, not a classic cache. Consecutive words can be written without FLUSH: each eviction goes to the write buffer.
+<sub>Notes:<br>1) The posted write buffer (one word, shared by the four channels) drains to memory on its own, in any state. While it is busy, Wishbone carries its write; ST_FILL and ST_WRITEBACK wait for it.<br>2) Order of priority in ST_IDLE: pending page change, then FLUSH, then the channel access.<br>3) The cache is a 4-channel single-word buffer, not a classic cache. Consecutive words can be written without FLUSH: each eviction goes to the write buffer.</sub>

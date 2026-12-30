@@ -7,6 +7,4 @@
 | `0x800000`–`0xBFFFFF` | <a id="SLOT_2"></a>**SLOT 2** | 4 MiB | rw | Tape image. The OSD loads CDT/TZX files at 800000, up to 4 MB. |
 | `0xC00000`–`0xFFFFFF` | <a id="SLOT_3"></a>**SLOT 3** | 4 MiB | rw | Native (LX) memory, see below. |
 
-**Notes:**
-
-- In RTL addr24 = {page[7:0], word[14:0], 1'b0}. Address space is 16 MB, divided into 256 pages of 64 KB each.
+<sub>Note. In RTL addr24 = {page[7:0], word[14:0], 1'b0}. Address space is 16 MB, divided into 256 pages of 64 KB each.</sub>

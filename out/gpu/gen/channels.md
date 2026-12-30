@@ -19,9 +19,4 @@
 | 62 | <a id="CH2_MODE_PAGE"></a>**CH2_MODE_PAGE** | MODE [10:8] and PAGE [7:0] |
 | 63 | <a id="CH3_MODE_PAGE"></a>**CH3_MODE_PAGE** | MODE [10:8] and PAGE [7:0] |
 
-**Notes:**
-
-- The operand code is {2'b11, register[1:0], channel[1:0]}: IDX 48..51, IDXH 52..55, STEP 56..59, MODE_PAGE 60..63.
-- IDX, IDXH and STEP are written in whole pixels; the channel shifts them by the format (>>> k) into its 20-bit internal index (word + 4-bit position + page-overflow bit).
-- IDXH must be written before IDX: writing IDX consumes IDXH and clears it.
-- The pixel index is a signed 19-bit value, so a 1 bpp channel only reaches the first 32 KB of its page.
+<sub>Notes:<br>1) The operand code is {2'b11, register[1:0], channel[1:0]}: IDX 48..51, IDXH 52..55, STEP 56..59, MODE_PAGE 60..63.<br>2) IDX, IDXH and STEP are written in whole pixels; the channel shifts them by the format (>>> k) into its 20-bit internal index (word + 4-bit position + page-overflow bit).<br>3) IDXH must be written before IDX: writing IDX consumes IDXH and clears it.<br>4) The pixel index is a signed 19-bit value, so a 1 bpp channel only reaches the first 32 KB of its page.</sub>

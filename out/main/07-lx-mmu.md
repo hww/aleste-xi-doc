@@ -60,6 +60,8 @@ In **Supervisor mode**, `native_mode` is ignored and Native memory/device mappin
 
 ![Logical Windows (16-bit Z80 address space)](gen/mmu_slots.svg)
 
+*Figure 1 — Logical Windows (16-bit Z80 address space)*
+
 **Table 3 — Logical Windows (16-bit Z80 address space)**
 
 | Range | Name | Size | Purpose |
@@ -131,6 +133,8 @@ All MMU registers, access permissions, and hardware reset values are generated f
 
 ![GLOBAL_CTRL (F0h)](gen/mmu_global_ctrl.svg)
 
+*Figure 2 — GLOBAL_CTRL (F0h)*
+
 **Table 5 — GLOBAL_CTRL (F0h)**
 
 | Field | Bits | Width | Description |
@@ -158,6 +162,8 @@ All MMU registers, access permissions, and hardware reset values are generated f
 ### 4.2 `EXIT_STATUS` (`F1h`)
 
 ![EXIT_STATUS (F1h)](gen/mmu_exit_status.svg)
+
+*Figure 3 — EXIT_STATUS (F1h)*
 
 **Table 7 — EXIT_STATUS (F1h)**
 

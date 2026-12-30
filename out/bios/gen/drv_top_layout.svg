@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="559.2" height="468" viewBox="0 0 559.2 468">
+<svg xmlns="http://www.w3.org/2000/svg" width="482" height="362" viewBox="32 89 482 362">
+<title>Window 3 System Area (0xC000..0xFFFF)</title>
 <defs>
 <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
 <rect width="6" height="6" fill="#FFFFFF"/><line x1="0" y1="0" x2="0" y2="6" stroke="#B0B0B0" stroke-width="2"/></pattern>
@@ -8,9 +9,7 @@
 <path d="M0 0L10 5L0 10z" fill="#000000"/></marker>
 </defs>
 <style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.m{font-family:ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace}</style>
-<rect width="559.2" height="468" fill="#FFFFFF"/>
-<text x="32" y="38" font-size="22" font-weight="700" fill="#000000">Window 3 System Area (0xC000..0xFFFF)</text>
-<text x="32" y="62" font-size="14" fill="#555555">16-bit address space</text>
+<rect x="32" y="89" width="482" height="362" fill="#FFFFFF"/>
 <rect x="89.2" y="96" width="340" height="58" fill="#DCE8F6" stroke="#000000" stroke-width="1.5"/>
 <text x="259.2" y="121.9" font-size="14" text-anchor="middle" fill="#000000" font-weight="700">DRV_GATE</text>
 <text x="259.2" y="137" font-size="11" text-anchor="middle" fill="#555555">System gateway (3 B)</text>

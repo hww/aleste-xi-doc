@@ -47,6 +47,10 @@ The timing diagram below shows a single pixel read operation.
 
 ![Pixel Read Timing](gen/pixel_read_timing.svg)
 
+*Figure 1 — Pixel Read Timing*
+
+<sub>Notes:<br>1) On read, pixel_blender unpacks combinatorially from frac_i and passes ack_o = cache_ack_o.<br>2) When cache_ack_o=1, x_busy drops, regfile latches R2 and pixel_engine advances IDX on posedge.</sub>
+
 The blender (`ch_blender`) converts between the pixel and the 16-bit word. It has no state machine and does no read-modify-write:
 
 - **Read:** the cache word is unpacked combinationally, `pixel = (word >> shift) & pix_mask`, and `ack_o` is the cache's ack.
@@ -55,5 +59,9 @@ The blender (`ch_blender`) converts between the pixel and the 16-bit word. It ha
 - `dat_o` carries read data only. It must not depend on the pixel being written, otherwise ALU → blender → operand mux would form a combinational loop.
 
 ![pixel_blender: combinational read; a write is one masked cache access](gen/timing_pixel_blender.svg)
+
+*Figure 2 — pixel_blender: combinational read; a write is one masked cache access*
+
+<sub>Notes:<br>1) Unpacks/packs pixels directly from raw frac_i using fmt_pkg masks (sh = ~frac_i & s_mask).<br>2) Write: rmw_dat_o = (pixel << sh) & mask, rmw_msk_o = pix_mask << sh; the cache merges the pixel into its word. ack_o = ack_i.<br>3) Write-protected formats (1bpp, 2bpp, reserved) are acknowledged after one cycle without a cache access.<br>4) dat_o carries read data only, so it never depends on the pixel being written (no ALU -> blender -> operand loop).</sub>
 
 *Fig. 14. Pixel blender timing.*

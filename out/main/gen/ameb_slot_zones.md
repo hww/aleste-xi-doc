@@ -8,9 +8,4 @@
 | 10-11 | <a id="SPI_handshake"></a>**SPI handshake** | DREQ_N (B10), CS_N (B11), reserve (A10, A11), next to the key |
 | 12-18 | <a id="Fast_path"></a>**Fast path** | SCK, MOSI, MISO, BCLK, FS, MCLK, DOUT, DIN with six DGND; every clock line sits between DGND contacts |
 
-**Notes:**
-
-- The analog block and the fast path are at opposite ends of the connector, with the key between them.
-- Each clock line (BCLK, FS, MCLK) is opposite a DGND contact on the other face of the module.
-- SPI_SCK opposite SPI_MOSI is the only exception; without MCLK zone 2 becomes a perfect signal/ground checkerboard.
-- The +/-12 V rails are a symmetric pair, one contact each, enough for the planning current.
+<sub>Notes:<br>1) The analog block and the fast path are at opposite ends of the connector, with the key between them.<br>2) Each clock line (BCLK, FS, MCLK) is opposite a DGND contact on the other face of the module.<br>3) SPI_SCK opposite SPI_MOSI is the only exception; without MCLK zone 2 becomes a perfect signal/ground checkerboard.<br>4) The +/-12 V rails are a symmetric pair, one contact each, enough for the planning current.</sub>

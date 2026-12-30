@@ -37,6 +37,8 @@ The registers are reached through I/O ports ([`ameb_io`](gen/ameb_io.md)).
 
 ![AMEB I/O port map (draft)](gen/ameb_io.svg)
 
+*Figure 1 — AMEB I/O port map (draft)*
+
 **Table 1 — AMEB I/O port map (draft)**
 
 | Range | Name | Size | Access | Purpose |
@@ -77,12 +79,7 @@ The placement was designed by function, independently of PCIe. The placement rul
 | 10-11 | <a id="SPI_handshake"></a>**SPI handshake** | DREQ_N (B10), CS_N (B11), reserve (A10, A11), next to the key |
 | 12-18 | <a id="Fast_path"></a>**Fast path** | SCK, MOSI, MISO, BCLK, FS, MCLK, DOUT, DIN with six DGND; every clock line sits between DGND contacts |
 
-**Notes:**
-
-- The analog block and the fast path are at opposite ends of the connector, with the key between them.
-- Each clock line (BCLK, FS, MCLK) is opposite a DGND contact on the other face of the module.
-- SPI_SCK opposite SPI_MOSI is the only exception; without MCLK zone 2 becomes a perfect signal/ground checkerboard.
-- The +/-12 V rails are a symmetric pair, one contact each, enough for the planning current.
+<sub>Notes:<br>1) The analog block and the fast path are at opposite ends of the connector, with the key between them.<br>2) Each clock line (BCLK, FS, MCLK) is opposite a DGND contact on the other face of the module.<br>3) SPI_SCK opposite SPI_MOSI is the only exception; without MCLK zone 2 becomes a perfect signal/ground checkerboard.<br>4) The +/-12 V rails are a symmetric pair, one contact each, enough for the planning current.</sub>
 .
 
 **Table 3 — Connector zones and placement rules**
@@ -95,15 +92,12 @@ The placement was designed by function, independently of PCIe. The placement rul
 | 10-11 | <a id="SPI_handshake"></a>**SPI handshake** | DREQ_N (B10), CS_N (B11), reserve (A10, A11), next to the key |
 | 12-18 | <a id="Fast_path"></a>**Fast path** | SCK, MOSI, MISO, BCLK, FS, MCLK, DOUT, DIN with six DGND; every clock line sits between DGND contacts |
 
-**Notes:**
-
-- The analog block and the fast path are at opposite ends of the connector, with the key between them.
-- Each clock line (BCLK, FS, MCLK) is opposite a DGND contact on the other face of the module.
-- SPI_SCK opposite SPI_MOSI is the only exception; without MCLK zone 2 becomes a perfect signal/ground checkerboard.
-- The +/-12 V rails are a symmetric pair, one contact each, enough for the planning current.
+<sub>Notes:<br>1) The analog block and the fast path are at opposite ends of the connector, with the key between them.<br>2) Each clock line (BCLK, FS, MCLK) is opposite a DGND contact on the other face of the module.<br>3) SPI_SCK opposite SPI_MOSI is the only exception; without MCLK zone 2 becomes a perfect signal/ground checkerboard.<br>4) The +/-12 V rails are a symmetric pair, one contact each, enough for the planning current.</sub>
 
 
 ![PCIe x1 — Connector's edge](gen/ameb_pcie_edge.svg)
+
+*Figure 2 — PCIe x1 — Connector's edge*
 
 **Table 4 — PCIe x1 — Connector's edge**
 
@@ -161,11 +155,7 @@ The contact budget is given in **Table 5 — Connector contact budget**
 | <a id="Signals"></a>**Signals** | 16 | SPI 4, I2C 2, control 3, GPIO 2, audio 5 |
 | <a id="Reserve"></a>**Reserve** | 3 | B6, A10, A11 |
 
-**Notes:**
-
-- 36 contacts in total.
-- If MCLK turns out to be unnecessary, B18 can become DGND.
-- Position numbering and the key location are quoted from memory; verify against the connector datasheet.
+<sub>Notes:<br>1) 36 contacts in total.<br>2) If MCLK turns out to be unnecessary, B18 can become DGND.<br>3) Position numbering and the key location are quoted from memory; verify against the connector datasheet.</sub>
 . Three contacts (B6, A10, A11) are left in reserve; they can later become extra grounds or be used for extensions.
 
 **Table 6 — Connector contact budget**
@@ -180,11 +170,7 @@ The contact budget is given in **Table 5 — Connector contact budget**
 | <a id="Signals"></a>**Signals** | 16 | SPI 4, I2C 2, control 3, GPIO 2, audio 5 |
 | <a id="Reserve"></a>**Reserve** | 3 | B6, A10, A11 |
 
-**Notes:**
-
-- 36 contacts in total.
-- If MCLK turns out to be unnecessary, B18 can become DGND.
-- Position numbering and the key location are quoted from memory; verify against the connector datasheet.
+<sub>Notes:<br>1) 36 contacts in total.<br>2) If MCLK turns out to be unnecessary, B18 can become DGND.<br>3) Position numbering and the key location are quoted from memory; verify against the connector datasheet.</sub>
 
 
 ### 3.1 Inserting a Foreign Module or a PCIe Card
@@ -225,6 +211,8 @@ Each slot has current limiting, short-circuit protection and overcurrent detecti
 
 ![Slot power-up sequence](gen/ameb_slot_power.svg)
 
+*Figure 3 — Slot power-up sequence*
+
 **Table 7 — Slot power-up sequence**
 
 | State | Output | Description |
@@ -254,6 +242,8 @@ Each slot has current limiting, short-circuit protection and overcurrent detecti
 
 
 ![Slot power-up sequence](gen/ameb_slot_power_seq.svg)
+
+*Figure 4 — Slot power-up sequence*
 
 `[`ID_CHECK`](gen/ameb_slot_power.md#ID_CHECK)` is the only state in which the module has +3.3 V but not yet ±12 V. `[`EN12`](gen/ameb_slot_ctrl.md#EN12)` takes effect only after the identifier has been verified. When protection trips, the slot enters `[`FAULT`](gen/ameb_slot_power.md#FAULT)`, and the fault is cleared by writing `[`FAULT`](gen/ameb_slot_stat.md#FAULT)`.
 
@@ -361,6 +351,8 @@ Each slot has its own SPI controller with `SPI_SCK`, `SPI_MOSI`, `SPI_MISO` and 
 
 ![SPI mode 0: one byte exchange (per slot)](gen/ameb_spi_mode0.svg)
 
+*Figure 5 — SPI mode 0: one byte exchange (per slot)*
+
 ### 5.1 Architecture
 
 The SPI controller does not run a protocol. It exchanges blocks of memory with the module and leaves everything above the byte level to the CPU and the module. The controller is a client of the system DMA: the CPU describes a job as "from where, to where, how many", and the hardware executes it.
@@ -393,6 +385,8 @@ A packet is one or more jobs. The `FIRST` flag asserts `CS_N` before the first b
 
 ![SPI packet made of two jobs (CS_N stays low between them)](gen/ameb_spi_packet.svg)
 
+*Figure 6 — SPI packet made of two jobs (CS_N stays low between them)*
+
 A typical register read from a module is two jobs: job 1 (`FIRST`, TX_ONLY) sends the command bytes, job 2 (`LAST`, RX_ONLY) receives the answer. The pause between jobs is harmless because the host owns SCK.
 
 `WAIT_DREQ` makes the job wait for `GPIO0_DREQ_N = 0` before the first byte; the pin level can be read in `[`DREQ`](gen/ameb_spi_status.md#DREQ)`. The condition is evaluated once per job, not before every byte; a module that needs gaps inside a transfer should be served with several short jobs.
@@ -400,6 +394,8 @@ A typical register read from a module is two jobs: job 1 (`FIRST`, TX_ONLY) send
 ### 5.4 Job Controller
 
 ![SPI job controller](gen/ameb_spi_job.svg)
+
+*Figure 7 — SPI job controller*
 
 **Table 10 — SPI job controller**
 
@@ -438,6 +434,8 @@ If DMA cannot keep up, the controller does not lose data: it stops SCK at a byte
 ### 5.5 Registers
 
 ![SPI controller registers (four instances, one per slot)](gen/ameb_spi.svg)
+
+*Figure 8 — SPI controller registers (four instances, one per slot)*
 
 **Table 11 — SPI controller registers (four instances, one per slot)**
 
@@ -528,6 +526,8 @@ Typical uses: ID EEPROMs, configuration memory, temperature sensors, power monit
 
 ![I2C controller registers (one controller, four-slot multiplexer)](gen/ameb_i2c.svg)
 
+*Figure 9 — I2C controller registers (one controller, four-slot multiplexer)*
+
 **Table 12 — I2C controller registers (one controller, four-slot multiplexer)**
 
 | Offset | Name | Access | Description |
@@ -575,6 +575,8 @@ Typical uses: ID EEPROMs, configuration memory, temperature sensors, power monit
 
 ![I2C: START, address byte write, ACK, STOP](gen/ameb_i2c_byte_write.svg)
 
+*Figure 10 — I2C: START, address byte write, ACK, STOP*
+
 An operation is launched by a write to the command register; the commands are described in [`ameb_i2c_cmd`](gen/ameb_i2c_cmd.md). A packet starts with `[`START`](gen/ameb_i2c_cmd.md#START)` and ends with `[`STOP`](gen/ameb_i2c_cmd.md#STOP)`.
 
 ## 7. Digital Audio Interface
@@ -598,6 +600,8 @@ The clocks are common to all slots and the data lines are individual per slot. T
 A frame holds 16 time slots of 32 bits, that is 512 bits. The bus runs in the 48 kHz family only; a module that needs 44.1 kHz must convert the rate on its own side (for example with the ASRC of a codec).
 
 ![Audio TDM: start of a frame (16 slots x 32 bits)](gen/ameb_tdm_frame.svg)
+
+*Figure 11 — Audio TDM: start of a frame (16 slots x 32 bits)*
 
 The frame format (DSP mode A, bit depth, channels per slot) is preliminary.
 
@@ -646,12 +650,7 @@ SysDMA has 8 channels. Channel state lives in block RAM, so the number of channe
 | 6 | <a id="SPI2"></a>**SPI2** | Slot 2: same scheme |
 | 7 | <a id="SPI3"></a>**SPI3** | Slot 3: same scheme |
 
-**Notes:**
-
-- An SPI channel uses the same SRC_ADDR and DST_ADDR registers as a CPU channel; the peripheral side is hard-wired.
-- For SPI channels COUNT is ignored: the job length comes from SPI_LEN.
-- One channel carries both directions: in DUPLEX mode it raises a TX request and an RX request, and each grant moves one burst in one direction.
-- SRC_CTRL / DST_CTRL codes of the existing SysDMA are not decoded in the register map yet (see open items).
+<sub>Notes:<br>1) An SPI channel uses the same SRC_ADDR and DST_ADDR registers as a CPU channel; the peripheral side is hard-wired.<br>2) For SPI channels COUNT is ignored: the job length comes from SPI_LEN.<br>3) One channel carries both directions: in DUPLEX mode it raises a TX request and an RX request, and each grant moves one burst in one direction.<br>4) SRC_CTRL / DST_CTRL codes of the existing SysDMA are not decoded in the register map yet (see open items).</sub>
 
 
 An SPI channel uses the same `SRC_ADDR` and `DST_ADDR` registers as a CPU channel; the peripheral side is hard-wired and needs no address. In TX_ONLY mode only the transmit stream runs, in RX_ONLY only the receive stream, and in DUPLEX both are carried by the same channel. The transfer length comes from `SPI_LEN`, so `COUNT` is ignored for SPI channels.
@@ -668,10 +667,7 @@ An SPI channel uses the same `SRC_ADDR` and `DST_ADDR` registers as a CPU channe
 | 4 | <a id="Default"></a>**Default** | All MASK = 0: the lower channel number wins, so CPU channels outrank SPI channels |
 | 5 | <a id="Override"></a>**Override** | A driver can raise MASK of an SPI channel while it talks to a latency-sensitive module |
 
-**Notes:**
-
-- Masks are not merged with a bitwise OR: OR would produce a value no channel owns. The arbiter selects the winning key.
-- Arbitration against the audio engine and the GPU on the shared memory path is outside this table (see open items).
+<sub>Notes:<br>1) Masks are not merged with a bitwise OR: OR would produce a value no channel owns. The arbiter selects the winning key.<br>2) Arbitration against the audio engine and the GPU on the shared memory path is outside this table (see open items).</sub>
 
 
 Priority is programmable per channel through the extension register.
@@ -705,11 +701,7 @@ The theoretical bandwidth of the SysDMA path is 10 MB/s; a sustained 3 MB/s is a
 | 2 MHz | <a id="0.5_MB_s"></a>**0.5 MB/s** | 2 MB/s, fits the sustained estimate |
 | 1 MHz | <a id="0.25_MB_s"></a>**0.25 MB/s** | 1 MB/s |
 
-**Notes:**
-
-- Load = 2 memory accesses per byte (read TX buffer, write RX buffer) = SCK_MHz / 4 MB/s per duplex slot; half that in TX_ONLY or RX_ONLY.
-- The SPI side does not use the 8-bit bus: FIFOs connect to SysDMA through an internal port.
-- If DMA cannot keep up, SCK stops at a byte boundary (STALL) instead of losing data.
+<sub>Notes:<br>1) Load = 2 memory accesses per byte (read TX buffer, write RX buffer) = SCK_MHz / 4 MB/s per duplex slot; half that in TX_ONLY or RX_ONLY.<br>2) The SPI side does not use the 8-bit bus: FIFOs connect to SysDMA through an internal port.<br>3) If DMA cannot keep up, SCK stops at a byte boundary (STALL) instead of losing data.</sub>
 
 
 ### 9.4 Not a Physical Signal

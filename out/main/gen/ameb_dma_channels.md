@@ -11,9 +11,4 @@
 | 6 | <a id="SPI2"></a>**SPI2** | Slot 2: same scheme |
 | 7 | <a id="SPI3"></a>**SPI3** | Slot 3: same scheme |
 
-**Notes:**
-
-- An SPI channel uses the same SRC_ADDR and DST_ADDR registers as a CPU channel; the peripheral side is hard-wired.
-- For SPI channels COUNT is ignored: the job length comes from SPI_LEN.
-- One channel carries both directions: in DUPLEX mode it raises a TX request and an RX request, and each grant moves one burst in one direction.
-- SRC_CTRL / DST_CTRL codes of the existing SysDMA are not decoded in the register map yet (see open items).
+<sub>Notes:<br>1) An SPI channel uses the same SRC_ADDR and DST_ADDR registers as a CPU channel; the peripheral side is hard-wired.<br>2) For SPI channels COUNT is ignored: the job length comes from SPI_LEN.<br>3) One channel carries both directions: in DUPLEX mode it raises a TX request and an RX request, and each grant moves one burst in one direction.<br>4) SRC_CTRL / DST_CTRL codes of the existing SysDMA are not decoded in the register map yet (see open items).</sub>

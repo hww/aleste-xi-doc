@@ -131,6 +131,7 @@ __audio_activate_driver:
 | `0030h` | `RST_SYS_CALL` | Reserved supervisor system gate before `0038h` |
 | `0038h` | — | Maskable interrupt (`IM 1` -> `JP __int_isr`) |
 | `0066h` | — | Non-maskable interrupt (`NMI`) |
+
 ---
 
 ## 7. Memory placement & Window 3 layout
